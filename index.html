@@ -162,7 +162,7 @@ button{cursor:pointer}
 .crow.sub{font-weight:600;color:var(--mut);font-size:14px;margin-top:6px}.crow.sub2{font-weight:600;color:var(--mut);font-size:13px;margin:4px 0 0 14px}
 .netc,.cash,.startc,.perc,.mline{margin-top:10px}.ic.acc,.tx .ic.acc{background:var(--soft);color:var(--accd)}
 .mline{display:flex;align-items:center;gap:12px}.mline .mid{flex:1;display:flex;flex-direction:column}.mline .mid .mut{font-size:13px;font-weight:600}
-.cashrow{width:100%;border:0;background:none;padding:10px 0 0;margin-top:10px;border-top:1px solid var(--line);font:inherit;font-weight:700;color:inherit;text-align:left}.startc{display:flex;flex-direction:column;gap:4px;border:1.5px dashed var(--acc)!important;background:var(--soft)}.startc b{color:var(--accd);font-size:17px}
+.crow.tot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:17px}.cashrow{width:100%;border:0;background:none;padding:10px 0 0;margin-top:10px;border-top:1px solid var(--line);font:inherit;font-weight:700;color:inherit;text-align:left}.startc{display:flex;flex-direction:column;gap:4px;border:1.5px dashed var(--acc)!important;background:var(--soft)}.startc b{color:var(--accd);font-size:17px}
 .cdet{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:flex;flex-direction:column;gap:8px}.alist{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}
 .strow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.strow:last-child{border-bottom:0}.strow label{flex:1;display:flex;gap:10px;align-items:center}.strow input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
 .strow .t1{font-weight:700;font-size:15px;line-height:1.3;display:block}.strow .t2{font-size:13px;color:var(--mut)}.strow .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.strow .r b{white-space:nowrap;font-size:15px}
@@ -301,7 +301,7 @@ textarea.inp{height:auto;min-height:90px;padding:12px 14px;resize:vertical}
     <div id="importBox" style="display:none;margin-top:12px"><textarea class="inp" id="importTxt" placeholder="Yedek metnini buraya yapıştır"></textarea><button class="btn" id="bImport" style="width:100%;margin-top:8px">Geri yükle</button></div></div>
   <div class="set"><h3>Veriler</h3><p>Kişisel kayıtlarını temizleyebilirsin. Ortak gruplar etkilenmez.</p>
     <div class="btns"><button class="btn alt" id="bSample">Örnek verileri yükle</button><button class="btn danger" id="bClear">Kişisel verileri temizle</button></div></div>
-    <p id="appVer" style="text-align:center;color:var(--mut);font-size:13px;margin:18px 0 4px">Balance sürüm 1.3.6 · 22 Aralık 2026</p>
+    <p id="appVer" style="text-align:center;color:var(--mut);font-size:13px;margin:18px 0 4px">Balance sürüm 1.3.7 · 22 Aralık 2026</p>
 </section>
 </div>
 
@@ -1207,14 +1207,23 @@ function renderMoney(){const box=$("moneyBox");if(!box)return;
   $("netCard").onclick=()=>finSheet()}
 function periodRange(){const P=budgetMode()==="maas"?payPeriod():null;if(P)return{from:P.start,to:P.end,lbl:fmtD(P.start)+" – "+fmtD(P.end)};const ym=today().slice(0,7);return{from:ym+"-01",to:lastDay(ym),lbl:MONTHS[+ym.slice(5)-1]+" ayı"}}
 const fmtD=s=>{const d=pd(s);return d.getDate()+" "+MONTHS[d.getMonth()]};
+function periodNumbers(R){const exp=incomesIn(R.from,R.to),extra=DB.tx.filter(t=>t.type==="gelir"&&!t.auto&&!t.adj&&t.date>=R.from&&t.date<=R.to).reduce((s,t)=>s+toTRY(t),0),gel=exp.v+extra;
+  const gid=DB.tx.filter(t=>t.type==="gider"&&t.date>=R.from&&t.date<=R.to).reduce((s,t)=>s+toTRY(t),0),B=baseline();
+  const dev=B>=R.from&&B<=R.to?accs("kart").map(a=>{const paid=F().transfers.filter(r=>r.to===a.id&&r.date>=B).reduce((x,r)=>x+r.amt,0);return{a,v:Math.max(0,(+a.start||0)-paid)}}).filter(x=>x.v>0.5):[];
+  const loanPaid=F().transfers.filter(r=>r.date>=R.from&&r.date<=R.to&&accById(r.to)&&accById(r.to).type==="kredi").reduce((x,r)=>x+r.amt,0);
+  const loanDue=DB.bills.filter(b=>b.loan&&!b.paid&&b.due<=R.to).reduce((x,b)=>x+(+b.amt||0),0);
+  const billDue=DB.bills.filter(b=>!b.loan&&!b.paid&&b.due<=R.to).reduce((x,b)=>x+(+b.amt||0),0);
+  const devS=dev.reduce((x,d)=>x+d.v,0),kredi=loanPaid+loanDue;return{gel,gid,dev,devS,kredi,billDue,left:gel-devS-gid-kredi-billDue}}
 function renderPeriod(){const box=$("periodBox");if(!box)return;if(!hasFin()){box.innerHTML=`<button class="card tap startc" id="startCard"><b>Başlangıç durumunu gir ›</b><span class="mut">Banka, nakit, kart borcu ve gelirini bir kez gir; Balance gelirini, giderini ve ne kadar harcayabileceğini göstersin.</span></button>`;$("startCard").onclick=()=>startWizard();return}
-  const R=periodRange(),exp=incomesIn(R.from,R.to),extra=DB.tx.filter(t=>t.type==="gelir"&&!t.auto&&!t.adj&&t.date>=R.from&&t.date<=R.to).reduce((s,t)=>s+toTRY(t),0),gel=exp.v+extra;
-  const gid=DB.tx.filter(t=>t.type==="gider"&&t.date>=R.from&&t.date<=R.to).reduce((s,t)=>s+toTRY(t),0),c=cashOut(),open=ui.cashOpen;
+  const R=periodRange(),n=periodNumbers(R),o=ui.devOpen;
   box.innerHTML=`<div class="card perc"><div class="crow" style="margin-bottom:8px"><span class="mut" style="font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.03em">Bu dönem · ${R.lbl}</span></div>
-  <div class="crow"><span>Gelir</span><b class="pos">+${money(gel,"TRY",0)}</b></div><div class="crow" style="margin-top:6px"><span>Harcamalar</span><b>−${money(gid,"TRY",0)}</b></div>
-  <button class="tap crow cashrow" id="cashCard" aria-expanded="${open?"true":"false"}"><span>Bu ay cebinden çıkan</span><b>${money(c.total,"TRY",0)} <span class="chev" style="display:inline-block;transform:rotate(${open?90:0}deg)">›</span></b></button>
-  ${open?cashCardHTML().replace(/^[\s\S]*?<div class="cdet">/,'<div class="cdet">').replace(/<\/button>$/,""):""}</div>`;
-  $("cashCard").onclick=()=>{ui.cashOpen=!ui.cashOpen;renderPeriod()}}
+  <div class="crow"><span>Gelir</span><b class="pos">+${money(n.gel,"TRY",0)}</b></div>
+  ${n.devS>0.5?`<button class="tap crow cashrow" id="devRow" aria-expanded="${o?"true":"false"}"><span>Geçen dönemden devreden borç <span class="chev" style="display:inline-block;transform:rotate(${o?90:0}deg)">›</span></span><b>−${money(n.devS,"TRY",0)}</b></button>${o?n.dev.map(d=>`<div class="crow sub2"><span>${esc(accName(d.a))}</span><span>−${money(d.v,"TRY",0)}</span></div>`).join(""):""}`:""}
+  <div class="crow" style="margin-top:8px"><span>Bu dönemin harcamaları</span><b>−${money(n.gid,"TRY",0)}</b></div>
+  ${n.kredi>0.5?`<div class="crow" style="margin-top:8px"><span>Kredi taksitleri</span><b>−${money(n.kredi,"TRY",0)}</b></div>`:""}
+  ${n.billDue>0.5?`<div class="crow" style="margin-top:8px"><span>Bekleyen faturalar</span><b>−${money(n.billDue,"TRY",0)}</b></div>`:""}
+  <div class="crow tot"><span>Dönem sonunda kalacak</span><b class="${n.left<0?"neg":"pos"}">${n.left<0?"−":""}${money(Math.abs(n.left),"TRY",0)}</b></div></div>`;
+  if($("devRow"))$("devRow").onclick=()=>{ui.devOpen=!ui.devOpen;renderPeriod()}}
 
 /* ----- Sabit gelir ----- */
 function runIncomes(){if(!hasFin())return false;let made=[];const t=today(),cur=t.slice(0,7);
@@ -1305,8 +1314,9 @@ function finSheet(){const n=netState(),L=F().accounts,inc=F().incomes;
   const row=a=>`<button class="tx" data-acc="${a.id}"><span class="ic acc">${accSvg(a.type)}</span><span class="mid"><span class="t1" style="display:block">${esc(accName(a))}</span><span class="t2">${ACC_T[a.type]}${a.type==="kart"&&a.dueDay?" · son ödeme her ayın "+a.dueDay+"'i":""}${a.type==="kredi"&&a.left?" · "+a.left+" taksit kaldı":""}</span></span><span class="a1 ${isDebt(a)?"neg":""}">${isDebt(a)?"−":""}${money(accBal(a),"TRY",0)}</span></button>`;
   const grp=(t,l)=>l.length?`<div class="lkh">${t}</div><div class="card" style="padding:2px 16px">${l.map(row).join("")}</div>`:"";
   const fut=accs("kart").map(a=>futureInst(a)).reduce((o,m)=>{Object.entries(m).forEach(([k,v])=>o[k]=(o[k]||0)+v);return o},{});
+  const co=ui.cashOpen;ui.cashOpen=true;const cashH=cashCardHTML().replace('id="cashCard"','id="cashFin"').replace(/<span class="chev"[^>]*>›<\/span>/,"");ui.cashOpen=co;
   sheet(head("Varlık ve borçlar")+`<div class="dhero" style="padding-top:0"><div class="mut">Net durumun</div><div class="big ${n.net<0?"neg":""}">${money(n.net,"TRY",0)}</div><div class="sub">Varlıklar ${money(n.as,"TRY",0)} · Borçlar ${money(n.de,"TRY",0)}</div></div>
-  ${grp("Varlıklar",accs("banka","nakit","birikim"))}${grp("Kartlar",accs("kart"))}${grp("Krediler",accs("kredi"))}
+  ${cashH}${grp("Varlıklar",accs("banka","nakit","birikim"))}${grp("Kartlar",accs("kart"))}${grp("Krediler",accs("kredi"))}
   ${Object.keys(fut).length?`<div class="lkh">Gelecek aylarda kart taksitleri</div><div class="card dl" style="padding:8px 16px">${Object.entries(fut).sort().slice(0,6).map(([k,v])=>`<div><span>${MONTHS[+k.slice(5)-1]} ${k.slice(0,4)}</span><b>${money(v,"TRY",0)}</b></div>`).join("")}</div>`:""}
   <div class="lkh">Düzenli gelirler</div><div class="card" style="padding:2px 16px">${inc.length?inc.map(i=>`<button class="tx" data-inc="${i.id}"><span class="ic" style="background:var(--acc)">₺</span><span class="mid"><span class="t1" style="display:block">${esc(i.name)}</span><span class="t2">Her ayın ${i.day}'i${i.on===false?" · durduruldu":""}${(i.skip||[]).includes(today().slice(0,7))?" · bu ay atlandı":""}</span></span><span class="a1 pos">+${money(i.amt,"TRY",0)}</span></button>`).join(""):'<div class="empty" style="padding:14px 0">Henüz düzenli gelir yok.</div>'}</div>
   <div class="btns" style="margin-top:12px;flex-wrap:wrap"><button class="btn alt" id="fAdd">+ Hesap ekle</button><button class="btn alt" id="fInc">+ Düzenli gelir</button><button class="btn alt" id="fTr">Aktarım</button><button class="btn alt" id="fRec">Ay sonu kontrolü</button><button class="btn alt" id="fSt">Ekstre yükle</button><button class="btn alt" id="fAp">Apple Pay ile kayıt</button></div>
