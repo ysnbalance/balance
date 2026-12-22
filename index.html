@@ -56,6 +56,8 @@ button{cursor:pointer}
 .mrow small{color:var(--mut);font-weight:600;font-size:13px;word-break:break-all}
 .minv{display:flex;gap:8px;padding:0 0 12px}
 .minv .btn{flex:none}
+
+#acctSet .btns .btn{flex:none;width:100%}
 </style>
 </head>
 <body>
@@ -258,6 +260,7 @@ textarea.inp{height:auto;min-height:90px;padding:12px 14px;resize:vertical}
     <div id="importBox" style="display:none;margin-top:12px"><textarea class="inp" id="importTxt" placeholder="Yedek metnini buraya yapıştır"></textarea><button class="btn" id="bImport" style="width:100%;margin-top:8px">Geri yükle</button></div></div>
   <div class="set"><h3>Veriler</h3><p>Kişisel kayıtlarını temizleyebilirsin. Ortak gruplar etkilenmez.</p>
     <div class="btns"><button class="btn alt" id="bSample">Örnek verileri yükle</button><button class="btn danger" id="bClear">Kişisel verileri temizle</button></div></div>
+    <p id="appVer" style="text-align:center;color:var(--mut);font-size:13px;margin:18px 0 4px">Balance sürüm 1.1 · 22 Aralık 2026</p>
 </section>
 </div>
 
@@ -269,6 +272,14 @@ textarea.inp{height:auto;min-height:90px;padding:12px 14px;resize:vertical}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--warn);color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}
 .fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(env(safe-area-inset-bottom) + 84px);width:62px;height:62px;border-radius:22px;border:0;background:var(--acc);color:#fff;font-size:34px;line-height:1;box-shadow:0 8px 20px rgba(79,122,92,.35);z-index:21}
+.fab.cam{right:calc(max(18px,calc(50% - 262px)) + 74px);bottom:calc(env(safe-area-inset-bottom) + 90px);width:50px;height:50px;border-radius:17px;background:var(--card);color:var(--accd);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(46,58,51,.16)}
+.swr{position:relative;overflow:hidden}
+.swr>.tx,.swr>.bill{position:relative;z-index:1;background:var(--card);transition:transform .2s ease;border-bottom:0}
+.swa{position:absolute;top:0;right:0;bottom:0;display:flex;z-index:0}
+.swa button{border:0;width:78px;color:#fff;font-weight:800;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.swa .e{background:var(--accd)}.swa .d{background:var(--warn)}
+.tx,.bill{touch-action:pan-y}
+@media (prefers-reduced-motion:reduce){.swr>.tx,.swr>.bill{transition:none}}
 </style>
 <nav class="tabs" aria-label="Bölümler">
   <button data-go="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Ana sayfa</button>
@@ -277,6 +288,7 @@ textarea.inp{height:auto;min-height:90px;padding:12px 14px;resize:vertical}
   <button data-go="share"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.3.3 3.8 2 4 4.5"/></svg>Paylaşım</button>
 </nav>
 <button class="fab" id="fab" aria-label="Yeni kayıt ekle">+</button>
+<button class="fab cam" id="camFab" aria-label="Fiş çek ya da fotoğraf seç"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input type="file" accept="image/*" id="camFile" class="hidden" aria-hidden="true" tabindex="-1">
 
 <!-- Alt sayfa -->
 <style>
@@ -315,7 +327,7 @@ textarea.inp{height:auto;min-height:90px;padding:12px 14px;resize:vertical}
 .custom input{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:16px;text-align:right}
 .hint{font-size:13px;color:var(--mut);margin-top:6px;font-weight:600}
 .hint.err{color:var(--warn)}
-.sfoot{display:flex;gap:8px;margin-top:16px}
+.sfoot{display:flex;gap:8px;margin-top:16px;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));z-index:3;background:var(--bg);padding:12px 0 calc(18px + env(safe-area-inset-bottom));margin-bottom:calc(-18px - env(safe-area-inset-bottom));box-shadow:0 -10px 14px -8px var(--bg)}
 .sfoot .btn{flex:1}
 .chk{display:flex;align-items:center;gap:10px;font-weight:700;margin:4px 0 10px}
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
@@ -636,7 +648,14 @@ async function ocrText(img,prog){tessProg=prog;
 }
 function parseAmt(x){x=x.replace(/\s/g,"");const d=Math.max(x.lastIndexOf(","),x.lastIndexOf("."));return parseFloat(x.slice(0,d).replace(/[.,]/g,"")+"."+x.slice(d+1))}
 function moneyNums(l){const o=[],re=/(\d{1,3}(?:[.\s]\d{3})+[.,]\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d+[.,]\d{2})(?!\d)/g;let m;while((m=re.exec(l)))o.push(parseAmt(m[1]));return o.filter(v=>v>0&&v<1e7)}
-const MERCH=[[/M[İI]GROS|A101|B[İI]M\b|ŞOK MARKET|CARREFOUR|MACROCENTER|HAP[İI]MARKET|F[İI]LE MARKET|TAR[İI]Ş|MARKET|BAKKAL|SPAR\b|LIDL|ALD[İI]|TESCO|MANAV|KASAP/,"market"],[/ECZANE|PHARMAC|APOTHEK|FARMACIA|GY[ÓO]GYSZER/,"saglik"],[/OPET|SHELL|\bBP\b|PETROL OF[İI]S|AKARYAKIT|BENZ[İI]N|MOTOR[İI]N|TAKS[İI]|TAXI|UBER|OTOPARK|\bMOL\b/,"ulasim"],[/RESTORAN|RESTAURANT|LOKANTA|\bCAFE|KAFE|KAHVE|COFFEE|STARBUCKS|BURGER|P[İI]ZZA|KEBAP|D[ÖO]NER|AD[İI]SYON|GARSON|MASA NO|\bBAR\b|\bPUB\b|[ÉE]TTEREM|RISTORANTE|TRATTORIA|PASTANE|BÜFE|BUFE/,"yeme"],[/S[İI]NEMA|C[İI]NEMA|M[ÜU]ZE|MUSEUM|T[İI]YATRO|KONSER/,"eglence"],[/LCW|LC WA[İI]K[İI]K[İI]|DEFACTO|KOTON|ZARA|H&M|MAV[İI]\b|BOYNER|G[İI]Y[İI]M|AYAKKABI|TEKST[İI]L/,"giyim"],[/ELEKTR[İI]K DA|DO[ĞG]ALGAZ|TURKCELL|VODAFONE|T[ÜU]RK TELEKOM|FATURA/,"fatura"]];
+const MERCH=[
+ [/ECZANE|ECZA DEPO|PHARMAC|APOTHEK|FARMACIA|GY[ÓO]GYSZER|HASTANE|HOSPITAL|KL[İI]N[İI]K|POL[İI]KL[İI]N[İI]K|D[İI]Ş HEK|LABORATUVAR|T[ÍI]P MERKEZ|OPT[İI]K|ACIBADEM|MEDICAL PARK|MEMORIAL/,"saglik"],
+ [/[İI]GDAŞ|BEDAŞ|AYEDAŞ|ENERJ[İI]SA|CK BO[ĞG]AZ[İI]Ç[İI]|[İI]SK[İI]\b|SU [İI]DARES|ELEKTR[İI]K DA|DO[ĞG]ALGAZ|TURKCELL|VODAFONE|T[ÜU]RK TELEKOM|SUPERONLINE|T[ÜU]RKNET|D[İI]G[İI]T[ÜU]RK|AIDAT|FATURA/,"fatura"],
+ [/OPET|SHELL|\bBP\b|PETROL OF[İI]S|TOTAL ?ENERG|AYTEM[İI]Z|AKARYAKIT|BENZ[İI]N|MOTOR[İI]N|TAKS[İI]|TAXI|UBER|B[İI]TAKS[İI]|\bBOLT\b|MARTI\b|[İI]SPARK|OTOPARK|PARKING|METRO|[İI]STANBULKART|MARMARAY|HGS\b|OGS\b|OTOYOL|K[ÖO]PR[ÜU]|\bBKK\b|M[ÁA]V\b|\bMOL\b/,"ulasim"],
+ [/RESTORAN|RESTAURANT|LOKANTA|\bCAFE|CAFF[ÈE]|KAFE|KAHVE|COFFEE|STARBUCKS|ESPRESSOLAB|NERO\b|GLORIA JEAN|BURGER|MCDONALD|KFC\b|POPEYES|P[İI]ZZA|DOMINO|KEBAP|D[ÖO]NER|K[ÖO]FTE|S[İI]M[İI]T|B[ÖO]REK|FIRIN|PASTANE|PATISSERIE|MADO\b|BAKLAVA|YEMEKSEPET|GET[İI]R YEMEK|TRENDYOL YEMEK|AD[İI]SYON|GARSON|MASA NO|\bBAR\b|\bPUB\b|MEYHANE|[ÉE]TTEREM|K[ÁA]V[ÉE]Z[ÓO]|CUKR[ÁA]SZDA|BISZTR[ÓO]|RISTORANTE|TRATTORIA|B[ÜU]FE|BUFE/,"yeme"],
+ [/M[İI]GROS|A101|B[İI]M\b|ŞOK MARKET|ŞOK\b|CARREFOUR|MACROCENTER|HAP[İI]MARKET|F[İI]LE MARKET|TAR[İI]Ş|GET[İI]R\b|METRO GROSS|SPAR\b|LIDL|ALD[İI]|TESCO|PENNY|AUCHAN|MANAV|KASAP|BAKKAL|ŞARK[ÜU]TER|MARKET/,"market"],
+ [/S[İI]NEMA|C[İI]NEMA|M[ÜU]ZE|MUSEUM|M[ÚU]ZEUM|T[İI]YATRO|KONSER|B[İI]LET[İI]X|PASSO|BOWLING|LUNAPARK|NETFL[İI]X|SPOT[İI]FY|D[İI]SNEY|YOUTUBE PREM|EXXEN|BLUTV|GA[İI]N\b|STEAM|PLAYSTATION|F[ÜU]RD[ŐO]|TERMAL|SZ[ÉE]CHENYI|GELL[ÉE]RT/,"eglence"],
+ [/LCW|LC WA[İI]K[İI]K[İI]|DEFACTO|KOTON|ZARA|H&M|PULL ?& ?BEAR|BERSHKA|STRADIVARIUS|MANGO|MAV[İI]\b|COL[İI]N'?S|NETWORK|BOYNER|FLO\b|[İI]NSTREET|ADIDAS|NIKE|PUMA|SKECHERS|DECATHLON|G[İI]Y[İI]M|AYAKKABI|TEKST[İI]L/,"giyim"]];
 function cleanMerchant(x,tr){const L=tr?"tr":"en";const w=x.toLocaleUpperCase(L).replace(/\b(A\.?\s?Ş\.?|LTD\.?|ŞT[İI]\.?|T[İI]C(ARET)?\.?|SAN(AY[İI])?\.?|VE|GIDA|ŞUBES[İI])(?=\s|$)/g," ").replace(/[^A-ZÇĞİÖŞÜ0-9&' ]/g," ").replace(/\s+/g," ").trim().split(" ").slice(0,3);return w.map(t=>t.charAt(0)+t.slice(1).toLocaleLowerCase(L)).join(" ")}
 function parseReceipt(text){
   const raw=String(text||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean),up=raw.map(l=>l.toLocaleUpperCase("tr")),all=up.join("\n"),r={found:[]};
@@ -696,8 +715,11 @@ function txDetail(t){if(!t)return;const c=catOf(t),inc=t.type==="gelir";
     $("dDel").onclick=()=>confirmBox("Kayıt silinsin mi?","Bu işlem geri alınamaz.",()=>{DB.tx=DB.tx.filter(x=>x.id!==t.id);persist();closeSheet();render();toast("Silindi")});
   });
 }
-function txForm(t){
-  const ed=!!t,s=t?{...t}:{type:"gider",cat:"market",amt:"",cur:"TRY",rate:1,date:today(),note:"",method:DB.settings.lastMethod||"kredi",photo:null,mkQuick:false};
+function txForm(t,pre){
+  const ed=!!t,s=t?{...t}:{type:"gider",cat:"market",amt:"",cur:"TRY",rate:1,date:today(),note:"",method:DB.settings.lastMethod||"kredi",photo:(pre&&pre.photo)||null,mkQuick:false};
+  const onRead=async(img,demo)=>{grab();ocrUI(demo?"Örnek fiş okunuyor…":"Fiş okunuyor…",false,true);const r=await readReceipt(img,demo);const au=new Set();
+        if(r.amt){s.amt=r.amt.toFixed(2);au.add("fAmt")}if(r.cur&&r.amt&&r.cur!==s.cur){s.cur=r.cur;s.rate=r.cur==="TRY"?1:DB.settings.rates[r.cur];au.add("fCur")}if(r.date){s.date=r.date;au.add("fDate")}if(r.merchant&&!s.note.trim()){s.note=r.merchant;au.add("fNote")}if(r.cat){s.cat=r.cat;au.add("cat")}if(r.method)s.method=r.method;
+        s.ocr=ocrMsg(r);s.auto=au;if($("fAmt"))draw()};
   const draw=()=>{const cats=s.type==="gelir"?INC:CATS;if(!cats.find(c=>c.id===s.cat))s.cat=cats[0].id;
     sheet(head(ed?"Kaydı düzenle":"Yeni kayıt")+segHTML("ty",[{id:"gider",n:"Gider"},{id:"gelir",n:"Gelir"}],s.type)+(s.type==="gider"?photoField():"")+`
     <div class="amt"><input id="fAmt" inputmode="decimal" placeholder="0" value="${s.amt===""?"":String(s.amt).replace(".",",")}" aria-label="Tutar"><select id="fCur" aria-label="Para birimi">${Object.keys(CUR).map(c=>`<option${c===s.cur?" selected":""}>${c}</option>`).join("")}</select></div><div class="conv" id="conv"></div>
@@ -711,22 +733,21 @@ function txForm(t){
       if(s.type==="gider")bindSeg("me",v=>s.method=v);
       $("fCur").onchange=e=>{grab();s.cur=e.target.value;s.rate=s.cur==="TRY"?1:DB.settings.rates[s.cur];conv()};
       $("fAmt").oninput=conv;conv();
-      if(s.type==="gider")bindPhoto(s,async(img,demo)=>{grab();ocrUI(demo?"Örnek fiş okunuyor…":"Fiş okunuyor…",false,true);const r=await readReceipt(img,demo);const au=new Set();
-        if(r.amt){s.amt=r.amt.toFixed(2);au.add("fAmt")}if(r.cur&&r.amt&&r.cur!==s.cur){s.cur=r.cur;s.rate=r.cur==="TRY"?1:DB.settings.rates[r.cur];au.add("fCur")}if(r.date){s.date=r.date;au.add("fDate")}if(r.merchant&&!s.note.trim()){s.note=r.merchant;au.add("fNote")}if(r.cat){s.cat=r.cat;au.add("cat")}if(r.method)s.method=r.method;
-        s.ocr=ocrMsg(r);s.auto=au;draw()});
+      if(s.type==="gider")bindPhoto(s,onRead);
       (s.auto||new Set()).forEach(id=>{if(id==="cat"){const c=document.querySelector(`[data-cat="${s.cat}"]`);if(c)c.classList.add("auto")}else{const el=$(id);if(el){el.classList.add("auto");el.addEventListener("input",()=>el.classList.remove("auto"),{once:true})}}});
       $("fSave").onclick=()=>{grab();const a=num(s.amt);if(!(a>0)){toast("Tutarı gir");$("fAmt").focus();return}
-        const rec={id:t?.id||uid(),type:s.type,cat:s.cat,amt:a,cur:s.cur,rate:s.cur==="TRY"?1:(num(s.rate)||DB.settings.rates[s.cur]),date:s.date||today(),note:(s.note||"").trim(),method:s.type==="gider"?s.method:null,photo:s.photo||null};
+        const go=()=>{const rec={id:t?.id||uid(),type:s.type,cat:s.cat,amt:a,cur:s.cur,rate:s.cur==="TRY"?1:(num(s.rate)||DB.settings.rates[s.cur]),date:s.date||today(),note:(s.note||"").trim(),method:s.type==="gider"?s.method:null,photo:s.photo||null};
         if(ed)DB.tx[DB.tx.findIndex(x=>x.id===t.id)]=rec;else DB.tx.push(rec);
         if(!ed&&s.mkQuick&&s.type==="gider")DB.quick.push({id:uid(),label:rec.note||cat(rec.cat).n,amt:a,cur:rec.cur,cat:rec.cat,method:rec.method});
         if(rec.method)DB.settings.lastMethod=rec.method;persist();closeSheet();render();toast(ed?"Güncellendi":"Kaydedildi");askPhotoDelete(rec,t?.photo)};
-      if(!ed)setTimeout(()=>$("fAmt").focus(),280);
+        if(ed)confirmBox("Değişiklikler kaydedilsin mi?","Kayıt yeni bilgilerle güncellenecek.",go,"Kaydet");else go()};
+      if(!ed&&!s.photo)setTimeout(()=>$("fAmt").focus(),280);
     })};
   const grab=()=>{s.amt=$("fAmt").value;s.note=$("fNote").value;s.date=$("fDate").value;const r=$("fRate");if(r)s.rate=r.value;const q=$("fQuick");if(q)s.mkQuick=q.checked};
   const conv=()=>{const c=$("conv");if(s.cur==="TRY"){c.innerHTML="";return}const r=num(s.rate)||DB.settings.rates[s.cur];
     c.innerHTML=`<span>1 ${s.cur} =</span><input id="fRate" inputmode="decimal" value="${String(r).replace(".",",")}" aria-label="Kur"><span>₺</span><b style="color:var(--ink)"></b>`;
     const upd=()=>{c.querySelector("b").textContent="≈ "+money(num($("fAmt").value)*(num($("fRate").value)||0),"TRY")};$("fRate").oninput=e=>{s.rate=e.target.value;upd()};upd()};
-  draw();
+  draw();if(pre&&pre.photo)onRead(pre.photo,false);
 }
 
 /* ===== Ödeme detayı ve formu ===== */
@@ -765,8 +786,9 @@ function billForm(b){const ed=!!b,s=b?{...b}:{name:"",amt:"",cat:"fatura",due:to
     bindSeg("rp",v=>s.repeat=v);bindSeg("rm",v=>s.remind=+v);
     document.querySelectorAll("[data-cat]").forEach(x=>x.onclick=()=>{s.cat=x.dataset.cat;document.querySelectorAll("[data-cat]").forEach(y=>y.classList.toggle("on",y===x))});
     $("bSave").onclick=()=>{const name=$("bName").value.trim(),a=num($("bAmt").value),due=$("bDue").value;if(!name){toast("Bir ad yaz");return}if(!(a>0)){toast("Tutarı gir");return}if(!due){toast("Tarih seç");return}
-      const rec={id:b?.id||uid(),name,amt:a,cat:s.cat,due,repeat:s.repeat,remind:+s.remind||3,history:b?.history||[],paid:false};
-      if(ed)DB.bills[DB.bills.findIndex(x=>x.id===b.id)]=rec;else DB.bills.push(rec);persist();closeSheet();render();toast("Kaydedildi")};
+      const go=()=>{const rec={id:b?.id||uid(),name,amt:a,cat:s.cat,due,repeat:s.repeat,remind:+s.remind||3,history:b?.history||[],paid:false};
+      if(ed)DB.bills[DB.bills.findIndex(x=>x.id===b.id)]=rec;else DB.bills.push(rec);persist();closeSheet();render();toast(ed?"Güncellendi":"Kaydedildi")};
+      if(ed)confirmBox("Değişiklikler kaydedilsin mi?","Ödeme yeni bilgilerle güncellenecek.",go,"Kaydet");else go()};
   });
 }
 
@@ -834,8 +856,11 @@ function gexpDetail(g,x){if(!x)return;const per=x.mode==="custom"?Object.entries
     $("xDel").onclick=()=>confirmBox("Harcama silinsin mi?","Bakiyeler yeniden hesaplanır.",()=>{g.exp=g.exp.filter(y=>y.id!==x.id);persist();closeSheet();render();toast("Silindi")});
   });
 }
-function gexpForm(g,x){
-  const ed=!!x,s=x?{desc:x.desc,amt:x.amt,payer:x.payer,among:[...x.among],mode:x.mode,shares:{...x.shares},date:x.date,photo:x.photo||null}:{desc:"",amt:"",payer:null,among:[...g.people],mode:"equal",shares:{},date:today(),photo:null};
+function gexpForm(g,x,pre){
+  const ed=!!x,s=x?{desc:x.desc,amt:x.amt,payer:x.payer,among:[...x.among],mode:x.mode,shares:{...x.shares},date:x.date,photo:x.photo||null}:{desc:"",amt:"",payer:null,among:[...g.people],mode:"equal",shares:{},date:today(),photo:(pre&&pre.photo)||null};
+  const onRead=async(img,demo)=>{grab();ocrUI(demo?"Örnek fiş okunuyor…":"Fiş okunuyor…",false,true);const r=await readReceipt(img,demo);const au=new Set();
+        if(r.amt){s.amt=r.amt.toFixed(2);au.add("eAmt")}if(r.date){s.date=r.date;au.add("eDate")}if(r.merchant&&!s.desc.trim()){s.desc=r.merchant;au.add("eDesc")}
+        s.ocr=ocrMsg(r);if(r.amt&&r.cur&&r.cur!==g.cur)s.ocr=[`Fişteki para birimi ${r.cur}, grup ${g.cur}. Tutarı kontrol et.`,true];s.auto=au;if($("eAmt"))draw()};
   let tried=false;
   const draw=()=>{sheet(head(ed?"Harcamayı düzenle":"Grup harcaması")+`
     <div class="fld ${tried&&!s.payer?"need":""}" id="payBox"><label>Kim ödedi? <span style="color:var(--warn)">*</span></label><div class="pgrid">${g.people.map(p=>`<button type="button" class="pchk${p===s.payer?" on":""}" data-pay="${esc(p)}">${esc(p)}</button>`).join("")}</div>${tried&&!s.payer?'<div class="hint err">Önce kimin ödediğini seç</div>':""}</div>
@@ -847,9 +872,7 @@ function gexpForm(g,x){
     <div class="fld"><label for="eDate">Tarih</label><input class="inp" type="date" id="eDate" value="${s.date}"></div>
     <div class="hint">Ekleyen: ${esc(ed?(x.by||x.payer):ME)}</div>
     <div class="sfoot"><button class="btn" id="eSave">Kaydet</button></div>`,()=>{
-      bindPhoto(s,async(img,demo)=>{grab();ocrUI(demo?"Örnek fiş okunuyor…":"Fiş okunuyor…",false,true);const r=await readReceipt(img,demo);const au=new Set();
-        if(r.amt){s.amt=r.amt.toFixed(2);au.add("eAmt")}if(r.date){s.date=r.date;au.add("eDate")}if(r.merchant&&!s.desc.trim()){s.desc=r.merchant;au.add("eDesc")}
-        s.ocr=ocrMsg(r);if(r.amt&&r.cur&&r.cur!==g.cur)s.ocr=[`Fişteki para birimi ${r.cur}, grup ${g.cur}. Tutarı kontrol et.`,true];s.auto=au;draw()});
+      bindPhoto(s,onRead);
       (s.auto||new Set()).forEach(id=>{const el=$(id);if(el){el.classList.add("auto");el.addEventListener("input",()=>el.classList.remove("auto"),{once:true})}});
       document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{s.payer=b.dataset.pay;if(tried){grab();draw();return}document.querySelectorAll("[data-pay]").forEach(y=>y.classList.toggle("on",y===b))});
       bindSeg("md",v=>{grab();s.mode=v;draw()});
@@ -857,8 +880,9 @@ function gexpForm(g,x){
       $("eSave").onclick=()=>{grab();if(!s.payer){tried=true;draw();$("sheet").scrollTop=0;return}
         const a=num(s.amt);if(!(a>0)){toast("Tutarı gir");return}if(!s.desc.trim()){toast("Ne için olduğunu yaz");return}
         let shares={};if(s.mode==="custom"){g.people.forEach(p=>{const v=num(s.shares[p]||0);if(v>0)shares[p]=v});if(Math.abs(Object.values(shares).reduce((q,v)=>q+v,0)-a)>0.01){toast("Paylar toplamı tutara eşit olmalı");return}}else if(!s.among.length){toast("En az bir kişi seç");return}
-        const rec={id:x?.id||uid(),desc:s.desc.trim(),amt:a,payer:s.payer,by:ed?(x.by||x.payer):ME,among:s.mode==="custom"?Object.keys(shares):s.among,mode:s.mode,shares,date:s.date||today(),photo:s.photo||null};
-        if(ed)g.exp[g.exp.findIndex(y=>y.id===x.id)]=rec;else{g.exp.push(rec);g.keepPhotos=false}persist();closeSheet();render();toast("Kaydedildi");askPhotoDelete(rec,x?.photo)};
+        const go=()=>{const rec={id:x?.id||uid(),desc:s.desc.trim(),amt:a,payer:s.payer,by:ed?(x.by||x.payer):ME,among:s.mode==="custom"?Object.keys(shares):s.among,mode:s.mode,shares,date:s.date||today(),photo:s.photo||null};
+        if(ed)g.exp[g.exp.findIndex(y=>y.id===x.id)]=rec;else{g.exp.push(rec);g.keepPhotos=false}persist();closeSheet();render();toast(ed?"Güncellendi":"Kaydedildi");askPhotoDelete(rec,x?.photo)};
+        if(ed)confirmBox("Değişiklikler kaydedilsin mi?","Harcama yeni bilgilerle güncellenecek, bakiyeler yeniden hesaplanır.",go,"Kaydet");else go()};
     })};
   const grab=()=>{s.amt=$("eAmt").value;s.desc=$("eDesc").value;s.date=$("eDate").value;document.querySelectorAll("[data-sh]").forEach(i=>s.shares[i.dataset.sh]=i.value)};
   const split=()=>{const box=$("splitBox"),a=num($("eAmt").value);
@@ -867,7 +891,7 @@ function gexpForm(g,x){
     else{box.innerHTML=`<label>Kişi başına tutar</label>${g.people.map(p=>`<div class="custom"><span>${esc(p)}</span><input inputmode="decimal" data-sh="${esc(p)}" value="${s.shares[p]!=null&&s.shares[p]!==""?String(s.shares[p]).replace(".",","):""}" placeholder="0"></div>`).join("")}<div class="hint" id="shHint"></div>`;
       const upd=()=>{const sum=[...box.querySelectorAll("[data-sh]")].reduce((q,i)=>q+num(i.value||0),0),h=$("shHint"),d=num($("eAmt").value)-sum;h.textContent=Math.abs(d)<0.01?"Paylar tutarla eşit ✓":`Dağıtılacak: ${money(d,g.cur)}`;h.classList.toggle("err",Math.abs(d)>=0.01)};
       box.querySelectorAll("[data-sh]").forEach(i=>i.oninput=()=>{s.shares[i.dataset.sh]=i.value;upd()});upd()}};
-  draw();
+  draw();if(pre&&pre.photo)onRead(pre.photo,false);
 }
 function personDetail(g,p){const v=balances(g)[p];if(!v)return;const paidL=g.exp.filter(x=>x.payer===p);
   sheet(head(esc(p))+`<div class="dhero"><div class="av" style="width:56px;height:56px;margin:0 auto 10px;font-size:20px">${ini(p)}</div><div class="big ${v.net>0.009?"pos":v.net<-0.009?"neg":""}" style="font-size:30px">${Math.abs(v.net)<0.01?"Ödeşti":v.net>0?money(v.net,g.cur)+" alacaklı":money(-v.net,g.cur)+" borçlu"}</div></div>
@@ -900,8 +924,31 @@ $("bSample").onclick=()=>confirmBox("Örnek veriler yüklensin mi?","Mevcut kay�
 $("bClear").onclick=()=>confirmBox("Kişisel veriler silinsin mi?","İşlemler, ödemeler, hedefler ve kısayollar silinir. Ortak gruplar ile bütçe, limit ve kur ayarları kalır.",()=>{DB=fix({settings:DB.settings,groups:DB.groups});persist();render();toast("Veriler temizlendi")});
 
 /* ================= + düğmesi ve çizim ================= */
+/* ===== Kaydırarak düzenle / sil ===== */
+const Swipe={el:null,x0:0,y0:0,dx:0,on:false,lock:null,open:null,moved:false};
+function swTarget(el){const b=el.closest&&el.closest("[data-tx],[data-gx],[data-bill]");if(!b||b.closest("#sheet"))return null;if(b.dataset.gx&&!ui.group)return null;return b}
+function swClose(){const o=Swipe.open;if(!o)return;o.style.transform="";Swipe.open=null;setTimeout(()=>{const w=o.parentElement;if(w&&w.classList.contains("swr")&&!Swipe.open){w.replaceWith(o)}},220)}
+function swWrap(b){if(b.parentElement.classList.contains("swr"))return;const w=document.createElement("div");w.className="swr";b.replaceWith(w);w.appendChild(b);
+  const a=document.createElement("div");a.className="swa";a.innerHTML=`<button type="button" class="e" data-sw="edit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Düzenle</button><button type="button" class="d" data-sw="del"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Sil</button>`;w.insertBefore(a,b);
+  a.querySelector('[data-sw="edit"]').onclick=e=>{e.stopPropagation();swAct(b,"edit")};a.querySelector('[data-sw="del"]').onclick=e=>{e.stopPropagation();swAct(b,"del")}}
+function swAct(b,act){swClose();
+  if(b.dataset.tx){const t=DB.tx.find(x=>x.id===b.dataset.tx);if(!t)return;if(act==="edit")return txForm(t);
+    confirmBox("Kayıt silinsin mi?",`${t.note||cat(t.cat).n} · ${money(t.amt,t.cur)}`,()=>{const i=DB.tx.indexOf(t);DB.tx.splice(i,1);persist();render();toast("Silindi",()=>{DB.tx.splice(i,0,t);persist();render()})})}
+  else if(b.dataset.bill){const bl=DB.bills.find(x=>x.id===b.dataset.bill);if(!bl)return;if(act==="edit")return billForm(bl);
+    confirmBox("Ödeme silinsin mi?","Bu ödeme ve hatırlatması silinir. Daha önce kaydedilen giderler kalır.",()=>{const i=DB.bills.indexOf(bl);DB.bills.splice(i,1);persist();render();toast("Silindi",()=>{DB.bills.splice(i,0,bl);persist();render()})})}
+  else if(b.dataset.gx){const g=DB.groups.find(x=>x.id===ui.group);const x=g&&g.exp.find(y=>y.id===b.dataset.gx);if(!x)return;if(act==="edit")return gexpForm(g,x);
+    confirmBox("Harcama silinsin mi?","Bakiyeler yeniden hesaplanır.",()=>{const i=g.exp.indexOf(x);g.exp.splice(i,1);persist();render();toast("Silindi",()=>{const gg=DB.groups.find(y=>y.id===g.id)||g;gg.exp.splice(i,0,x);persist();render()})})}}
+document.addEventListener("touchstart",e=>{const b=swTarget(e.target);if(Swipe.open&&!(e.target.closest&&e.target.closest(".swa"))&&b!==Swipe.open){swClose()}if(!b)return;const p=e.touches[0];Swipe.el=b;Swipe.x0=p.clientX;Swipe.y0=p.clientY;Swipe.dx=0;Swipe.lock=null;Swipe.moved=false},{passive:true});
+document.addEventListener("touchmove",e=>{const b=Swipe.el;if(!b)return;const p=e.touches[0],dx=p.clientX-Swipe.x0,dy=p.clientY-Swipe.y0;
+  if(!Swipe.lock){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;Swipe.lock=Math.abs(dx)>Math.abs(dy)?"x":"y";if(Swipe.lock==="x")swWrap(b)}
+  if(Swipe.lock!=="x")return;e.preventDefault();Swipe.moved=true;const base=Swipe.open===b?-156:0;Swipe.dx=Math.min(0,Math.max(-190,base+dx));b.style.transition="none";b.style.transform=`translateX(${Swipe.dx}px)`},{passive:false});
+document.addEventListener("touchend",()=>{const b=Swipe.el;Swipe.el=null;if(!b||Swipe.lock!=="x")return;b.style.transition="";if(Swipe.dx<-60){b.style.transform="translateX(-156px)";Swipe.open=b}else{Swipe.open=b;swClose()}
+  const stop=ev=>{ev.stopImmediatePropagation();ev.preventDefault()};b.addEventListener("click",stop,{capture:true,once:true});setTimeout(()=>b.removeEventListener("click",stop,{capture:true}),450)});
+$("camFab").onclick=()=>$("camFile").click();
+$("camFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let photo;try{photo=await readPhoto(f)}catch(x){toast("Fotoğraf okunamadı");return}
+  if(ui.view==="share"&&ui.group){const g=DB.groups.find(x=>x.id===ui.group);if(g){gexpForm(g,null,{photo});return}}txForm(null,{photo})};
 $("fab").onclick=()=>{if(ui.view==="bills")billForm();else if(ui.view==="share"){if(ui.group){const g=DB.groups.find(x=>x.id===ui.group);if(g)gexpForm(g)}else groupForm()}else txForm()};
-function render(){$("fab").style.display=ui.view==="set"?"none":"block";({home:renderHome,tx:renderTx,bills:renderBills,share:renderShare,set:renderSet})[ui.view]();badge()}
+function render(){$("fab").style.display=ui.view==="set"?"none":"block";$("camFab").style.display=(ui.view==="home"||ui.view==="tx"||(ui.view==="share"&&ui.group))?"flex":"none";({home:renderHome,tx:renderTx,bills:renderBills,share:renderShare,set:renderSet})[ui.view]();badge()}
 paintEye();go("home");
 window.App={get DB(){return DB},setDB(d){DB=fix(d);paintEye();render()},render,toast,confirmBox,sheet,closeSheet,head,esc,go,ui,ME,uid,money,ini,sample,fix,
   sheetOpen:()=>$("sheet").classList.contains("on"),
