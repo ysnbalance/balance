@@ -256,6 +256,7 @@ button.crow:not(.cashrow){border:0;background:none;font:inherit;color:inherit;pa
 .anleg{display:flex;gap:16px;font-size:13px;font-weight:700;color:var(--mut);margin-bottom:4px}.anleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .antip{font-size:13px;font-weight:700;color:var(--ink);min-height:18px;margin-bottom:6px}
 .anstack{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 8px}
+.type.t5{grid-template-columns:repeat(5,1fr)}.type.t4y{grid-template-columns:repeat(4,1fr)}.type.t5 button{font-size:14px;padding:10px 0}.type.nom{margin-bottom:0}.type.nom button{font-size:14px}.anrs{display:flex;gap:8px;margin:0 0 12px}.anrs .btn{flex:1;padding:9px;min-height:44px;font-size:14px}.itx .ic{opacity:.6}
 .annote{font-size:12.5px;color:var(--mut);margin:4px 6px 96px;line-height:1.45}
 </style>
 <section class="view" id="v-bills"><div id="billList"></div></section>
@@ -711,14 +712,15 @@ function renderTx(){
   const ch=[{id:"all",n:"Tümü"},{id:"gelir",n:"Gelirler"},{id:"m:kredi",n:"Kredi kartı"},{id:"m:nakit",n:"Nakit"},...catOrder(),...CATS.filter(c=>c.h&&DB.tx.some(t=>t.cat===c.id))];
   $("fChips").innerHTML=ch.map(c=>`<button class="chip${ui.filter===c.id?" on":""}" data-f="${c.id}">${c.n}</button>`).join("");
   const q=ui.q.toLocaleLowerCase("tr");
-  let l=DB.tx.filter(t=>{const f=ui.filter;if(f==="all")return true;if(f==="gelir")return t.type==="gelir";if(f.startsWith("m:"))return t.type==="gider"&&t.method===f.slice(2);return t.type==="gider"&&t.cat===f});
-  if(q)l=l.filter(t=>((t.note||"")+" "+catOf(t).n).toLocaleLowerCase("tr").includes(q));
-  l.sort((a,b)=>b.date.localeCompare(a.date));
-  const mk=ymKey(new Date()),inMonth=l.filter(t=>t.date.startsWith(mk)),tot=inMonth.reduce((s,t)=>s+toTRY(t),0);
+  const okT=t=>{const f=ui.filter;if(f==="gelir"?t.type!=="gelir":f.startsWith("m:")?!(t.type==="gider"&&t.method===f.slice(2)):f!=="all"&&!(t.type==="gider"&&t.cat===f))return false;return!q||((t.note||"")+" "+catOf(t).n).toLocaleLowerCase("tr").includes(q)};
+  // Taksitlerin sonraki ayları bilgi satırı olarak girer; kaydın kendisi ilk ayda tam tutarıyla durur
+  const T=today(),its=anBuild("har").it.filter(x=>x.d<=T&&okT(x.t)),l=DB.tx.filter(okT).map(t=>({date:t.date,t})).concat(its.filter(x=>x.n>1&&(x.plan||x.k>1)).map(x=>({date:x.d,x})));
+  l.sort((a,b)=>b.date.localeCompare(a.date)||(a.x?1:0)-(b.x?1:0));
+  const mk=ymKey(new Date()),inMonth=ui.filter==="gelir"?l.filter(y=>y.date.startsWith(mk)).map(y=>({v:toTRY(y.t)})):its.filter(x=>x.d.startsWith(mk)),tot=inMonth.reduce((s,x)=>s+x.v,0);
   $("fSum").textContent=ui.filter==="all"?"":`Bu ay: ${money(tot,"TRY",0)} · ${inMonth.length} kayıt`;
   if(!l.length){$("txList").innerHTML='<div class="empty">Eşleşen kayıt yok.</div>';return}
   let h="",cur="",open=false;
-  l.forEach(t=>{if(t.date!==cur){if(open)h+="</div>";cur=t.date;h+=`<div class="day">${dLabel(cur)}</div><div class="card" style="padding:2px 16px">`;open=true}h+=txRow(t)});
+  l.forEach(t=>{if(t.date!==cur){if(open)h+="</div>";cur=t.date;h+=`<div class="day">${dLabel(cur)}</div><div class="card" style="padding:2px 16px">`;open=true}h+=t.x?itRow(t.x):txRow(t.t)});
   if(open)h+="</div>";$("txList").innerHTML=h;
 }
 $("fChips").onclick=e=>{const b=e.target.closest(".chip");if(b){ui.filter=b.dataset.f;renderTx()}};
@@ -1157,8 +1159,9 @@ function renderSet(){
   $("photoAll").disabled=!np;$("photoAll").onclick=()=>confirmBox("Tüm fiş fotoğrafları silinsin mi?",`${np} fotoğraf silinecek. Harcama kayıtları kalır.`,()=>{DB.tx.forEach(t=>t.photo=null);DB.groups.forEach(g=>g.exp.forEach(x=>x.photo=null));persist();renderSet();toast("Fotoğraflar silindi")});
 }
 /* ===== Neler yeni ve "Yeni" işaretleri ===== */
-const APP_VER="1.7.4";
+const APP_VER="1.8";
 const WHATSNEW=[
+ {v:"1.8",d:"24 Aralık 2026",items:["Analiz'de iki görünüm: <b>Harcadığım zaman</b> alışverişin yapıldığı güne, <b>Ödediğim zaman</b> paranın cebinden çıkacağı güne göre sayar. Kart harcaması, ekstresinin son ödeme gününde görünür.","<b>Maaş dönemi:</b> Maaşının gerçekten yattığı günden bir sonraki maaşa kadar.","<b>Tarih:</b> İstediğin iki tarih arasına bak. <b>Sıfırla</b> bu aya geri döndürür.","<b>Taksitler ay ay:</b> Her ay yalnızca o ayın taksiti sayılır ve \"3/6 · toplam\" olarak görünür. Bu yüzden eski ayların toplamları değişebilir; kayıtların aynı kaldı.","Taksitlerin sonraki ayları <b>İşlemler</b>'de de görünür. Bilgi içindir, iki kez sayılmaz.","Ödediğim zaman'da › ile gelecek ayların ödemelerine bakabilirsin."]},
  {v:"1.7.4",d:"24 Aralık 2026",items:["<b>Birden çok taksit öde:</b> Kaç taksit ödediğini seç; tutar hesaplanır, kalan taksit ve sonraki ödeme tarihi ona göre değişir.","<b>Erken kapat:</b> Bankanın verdiği kapatma tutarını yaz; kredi biter, kalan taksitlere göre kazancını görürsün.","İkisi de kredinin sayfasındaki ve Ödenecekler'deki <b>Kredi ödemesi</b> ekranında. Kaydetmeden önce özet gösterilir.","Kredinin sayfasında artık aylık taksit, kalan taksit, sonraki taksit günü ve kalan toplam da var.","<b>Düzeltme:</b> Biten kredi artık Ödenecekler'de ve toplam borçta görünmez. Daha önce bitenler de düzelir.","<b>Düzeltme:</b> Eski bir taksit ödemesini silince yalnız o ödeme geri alınır; sonraki ödemeler bozulmaz."]},
  {v:"1.7.3",d:"24 Aralık 2026",items:["<b>Eksik bilgi kontrolü:</b> Girilmemiş bir bilgi varsa ana sayfada \"X eksik bilgi var\" notu çıkar. Dokununca neyin eksik olduğunu ve hangi rakamı bozacağını görürsün.","<b>Şimdi tamamla</b> düğmesi doğrudan eksik alanı açar.","<b>Kırmızı</b> olanlar zorunlu: rakamlar yanlış çıkar. <b>Sarı</b> olanlar isteğe bağlı; istemezsen \"Gerek yok\" dersin, bir daha sorulmaz.","Boş bırakılan kutu ile 0 artık ayrı: borcun ya da bakiyen yoksa <b>0</b> yaz. Boş bırakırsan kaydetmeden önce uyarı çıkar.","Kurulumun sonunda eksiklerin özeti gösterilir. Aynı listeye İşlemler › <b>Eksik bilgiler</b>'den de ulaşırsın.","Kredinin taksit günü değiştirilince Ödenecekler'deki tarih de değişir. Yeni ekstre kesilince eski asgari tutar formda artık görünmez."]},
  {v:"1.7.2",d:"24 Aralık 2026",items:["Ekstre ve ekran görüntüsünden <b>bankanın özeti</b> okunuyor: dönem borcu, asgari ödeme, son ödeme, kalan ekstre borcu, dönem içi borç, sonraki kesim ve son ödeme tarihleri.","<b>Toplam kontrolü:</b> Bankanın rakamı Balance'la karşılaştırılır. Tutuyorsa \"✓ Bankayla tutuyor\", tutmuyorsa farkı görür ve bankanın rakamını kullanıp kullanmayacağını sen seçersin.","Kart eklerken <b>Ekstreden doldur</b> ya da <b>Ekran görüntüsünden</b> seçeneği: rakamlar ve taksitler kendiliğinden doldurulur, sen kontrol edip kaydedersin.","Okunan her şey sana danışılarak kaydedilir: kontrol ekranında açık not, kaydetmeden önce \"Değiştirmek istediğin bir şey var mı?\" sorusu; fişten okunan alanlarda da not.","Bayrağa dokununca kırmızı sayı kaybolur; uygulamayı yeniden açana ya da yeni uyarı gelene kadar görünmez.","Sekmenin adı artık <b>Ödenecekler</b>. Ekstresi henüz kesilmemiş kartlar da \"ekstre henüz kesilmedi\" notuyla görünür."]},
@@ -1179,58 +1182,104 @@ function fmtAll(root){(root||document).querySelectorAll('input[inputmode="decima
 document.addEventListener("input",e=>{const el=e.target;if(el&&el.tagName==="INPUT"&&el.getAttribute("inputmode")==="decimal"&&!noFmt(el))fmtLive(el)});
 
 /* ================= Analiz ================= */
-const AN={mode:"ay",off:0};
+const AN={mode:"ay",off:0,f:"",t:""};
 const MS=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
 const dayN=(a,b)=>Math.round((pd(b)-pd(a))/864e5)+1;
+/* 1.8: "har" = harcadığım zaman, "ode" = ödediğim zaman (kart: ekstrenin son ödeme günü) */
+const anCanPay=()=>hasFin()&&accs("kart").length>0;
+const anView=()=>anCanPay()&&DB.settings.anView==="ode"?"ode":"har";
+/* Harcama kalemleri: taksitler ay ay ayrılır. {d: sayıldığı gün, v: TL, t: kayıt, k/n: kaçıncı taksit, tot, plan} */
+function anBuild(view){const fin=hasFin(),B=fin?baseline():"",it=[],ex=[],ode=view==="ode",memo={};
+  const cutM=(a,d)=>{const key=a.id+d;if(key in memo)return memo[key];let m=cutIdx(a,d);if(cutAt(a,m)>d)m=null;else if(cutAt(a,m)<d)m++;return memo[key]=m};
+  const cardDue=(a,d)=>{const m=cutM(a,d);return m==null?d:dueAt(a,m)};
+  DB.tx.forEach(t=>{if(t.type!=="gider")return;const a0=fin?accById(txAcc(t)):null,a=a0&&a0.type==="kart"?a0:null,n=a||t.method==="kredi"?Math.max(1,t.inst||1):1,x=toTRY(t);
+    const pre=a&&t.date<B&&!t.unb,m=ode&&a?cutM(a,t.date):null;
+    for(let i=0;i<n;i++){const d=m!=null?dueAt(a,m+i):i?shiftM(t.date,i):t.date;
+      if(pre&&d>=B)continue; // kurulumdan önceki alışverişin sonrası, kurulumda girilen borcun ve taksitlerin içinde
+      it.push({d,v:x/n,t,k:i+1,n,tot:x})}});
+  if(fin)accs("kart").forEach(a=>plansOf(a).forEach(p=>{const m=cutIdx(a,p.from||lastCut(a))+1,t={note:p.name,type:"gider",cat:p.cat||guessCat(p.name),method:"kredi",amt:p.per,cur:"TRY",acc:a.id};
+    for(let i=0;i<=p.n-p.k;i++){const d=ode?dueAt(a,m+i):cutAt(a,m+i);it.push({d,v:p.per,t:{...t,date:d},k:p.k+i,n:p.n,tot:p.per*p.n,plan:p.id,acc:a.id})}}));
+  if(ode){F().transfers.forEach(r=>{const to=accById(r.to),fr=accById(r.from);if(!to||(to.type!=="kredi"&&to.type!=="borc"))return;ex.push({k:to.type,n:accName(to),d:fr&&fr.type==="kart"?cardDue(fr,r.date):r.date,v:r.amt})});
+    accs("kredi").forEach(a=>{const bl=loanBill(a);if(!bl||bl.paid||!(a.left>0)||!(a.monthly>0))return;const c=accById(a.src);for(let i=0;i<a.left;i++){let d=loanShift(a,bl.due,i);if(c&&c.type==="kart")d=cardDue(c,d);ex.push({k:"kredi",n:accName(a),d:d<today()?today():d,v:a.monthly})}});
+    accs("kart").forEach(a=>{const m=cutIdx(a,B),c=cutAt(a,m),dev=+a.curStmt||0,per=Math.max(0,(+a.start||0)-dev);let d=dueAt(a,m);if(a.lastDue&&a.lastDue>=c&&a.lastDue<cutAt(a,m+1))d=a.lastDue;if(d<B)d=B;
+      if(dev>0.5)ex.push({k:"kart",n:accName(a),d,v:dev});if(per>0.5)ex.push({k:"kart",n:accName(a),d:dueAt(a,m+1),v:per})})}
+  return{it,ex}}
+/* Maaşın gerçekten kaydedildiği gün; kayıt yoksa gelirde yazan gün */
+function anPayStart(m){const p=payPeriod();if(!p)return null;const inc=p.inc,N=shiftM(today().slice(0,8)+"01",m,inc.day||1),g=t=>Math.abs(Math.round((pd(t.date)-pd(N))/864e5));
+  const c=DB.tx.filter(t=>t.type==="gelir"&&(t.auto?t.auto===inc.id:inc.cat==="maas"&&t.cat==="maas")&&g(t)<=10).sort((x,y)=>g(x)-g(y))[0];return c?c.date:N}
+const anPayCur=()=>[1,0,-1].find(m=>anPayStart(m)<=today())??-1;
+const dSh=s=>{const d=pd(s);return d.getDate()+" "+MS[d.getMonth()]};
 function anRange(mode,off){const t=new Date();
   if(mode==="ay"){const s=new Date(t.getFullYear(),t.getMonth()+off,1),e=new Date(s.getFullYear(),s.getMonth()+1,0);return{a:ds(s),b:ds(e),lab:MONTHS[s.getMonth()]+" "+s.getFullYear(),cur:off===0,unit:"ay"}}
+  if(mode==="maas"&&payPeriod()){const m=anPayCur()+off,a=anPayStart(m),e=shiftD(anPayStart(m+1),-1);return{a,b:e,lab:`${dSh(a)} – ${dSh(e)}${e.slice(0,4)!==today().slice(0,4)?" "+e.slice(0,4):""}`,cur:off===0,unit:"dönem"}}
+  if(mode==="tarih"&&AN.f&&AN.t){const n=dayN(AN.f,AN.t),a=shiftD(AN.f,n*off),e=shiftD(AN.t,n*off);return{a,b:e,lab:`${dSh(a)} – ${dSh(e)}`,cur:a<=today()&&e>=today(),unit:"",n}}
   if(mode==="yil"){const y=t.getFullYear()+off;return{a:y+"-01-01",b:y+"-12-31",lab:String(y),cur:off===0,unit:"yıl"}}
   return{a:DB.tx.reduce((m,x)=>x.date<m?x.date:m,today()),b:today(),lab:"Tüm zamanlar",cur:true,unit:""}}
-function anCalc(a,b){const L=DB.tx.filter(t=>t.date>=a&&t.date<=b),G=L.filter(t=>t.type==="gider"),I=L.filter(t=>t.type==="gelir"),by={},cn={};
-  G.forEach(t=>{by[t.cat]=(by[t.cat]||0)+toTRY(t);cn[t.cat]=(cn[t.cat]||0)+1});return{G,I,out:G.reduce((s,t)=>s+toTRY(t),0),inn:I.reduce((s,t)=>s+toTRY(t),0),by,cn}}
+/* Önümüzdeki günlerde beklenen düzenli gelirler */
+function anExpInc(a,b){if(!hasFin())return 0;const from=a>today()?a:shiftD(today(),1);if(from>b)return 0;let v=0;F().incomes.forEach(i=>{if(i.on===false)return;let d=from.slice(0,8)+"01";for(let g=0;g<14&&d<=b;g++,d=shiftM(d,1,1)){const ym=d.slice(0,7),x=dayIn(ym,i.day||1);if(x>=from&&x<=b&&!(i.made||[]).includes(ym)&&!(i.skip||[]).includes(ym))v+=i.amt}});return v}
+function anCalc(D,a,b){const G=D.it.filter(x=>x.d>=a&&x.d<=b),I=DB.tx.filter(t=>t.type==="gelir"&&t.date>=a&&t.date<=b),X=D.ex.filter(x=>x.d>=a&&x.d<=b),by={},cn={},S=l=>l.reduce((s,x)=>s+x.v,0);
+  G.forEach(x=>{const c=x.t.cat;by[c]=(by[c]||0)+x.v;cn[c]=(cn[c]||0)+1});return{G,I,X,ex:S(X),out:S(G),inn:I.reduce((s,t)=>s+toTRY(t),0),by,cn}}
+/* Taksit ya da ödeme günü farklı olan satır */
+const itLine=x=>x.n>1?`${x.k}/${x.n} taksit · toplam ${money(x.tot,"TRY",0)}`:"";
+function itRow(x,ode){if(x.n<2&&!(ode&&x.d!==x.t.date))return txRow(x.t);const c=catOf(x.t),s=isSecret(x.t),sub=[itLine(x),ode&&!x.plan&&x.d!==x.t.date?`alışveriş ${dSh(x.t.date)} · ödeme ${dSh(x.d)}`:dSh(x.d)].filter(Boolean).join(" · ");
+  return`<button class="tx itx" ${x.plan?`data-ipl="${x.plan}" data-iac="${x.acc}"`:`data-itx="${x.t.id}"`}><span class="ic" style="background:${c.c}">${icon(c.id)}</span><span class="mid"><span class="t1" style="display:block">${s?"🔒 "+esc(c.n):esc(x.t.note||c.n)}</span><span class="t2">${sub}</span></span><span class="a1">−${money(x.v,"TRY",x.v%1?2:0)}</span></button>`}
+document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("[data-itx],[data-ipl]");if(!x)return;if(x.dataset.itx){const t=DB.tx.find(y=>y.id===x.dataset.itx);if(t)txDetail(t);return}const a=accById(x.dataset.iac),p=a&&plansOf(a).find(y=>y.id===x.dataset.ipl);if(p)planForm(a,p)});
 const pct=(v,d=0)=>"%"+(v*100).toLocaleString("tr-TR",{maximumFractionDigits:d});
 function anDonut(sl,total){const R=62,C=2*Math.PI*R,gap=sl.length>1?2.5:0;let o=0;
   return`<svg viewBox="0 0 160 160" width="168" height="168" role="img" aria-label="Kategori dağılımı"><circle cx="80" cy="80" r="${R}" fill="none" stroke="var(--soft)" stroke-width="20"/>${sl.map(s=>{const L=s.v/total*C,d=Math.max(L-gap,.5),el=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${s.c}" stroke-width="20" stroke-dasharray="${d} ${C-d}" stroke-dashoffset="${-o}" transform="rotate(-90 80 80)" data-anc="${s.id}" style="cursor:pointer"><title>${esc(s.n)} · ${pct(s.v/total)}</title></circle>`;o+=L;return el}).join("")}
   <text x="80" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="var(--mut)">Toplam</text><text x="80" y="96" text-anchor="middle" font-size="17" font-weight="800" fill="var(--ink)">${money(total,"TRY",0)}</text></svg>`}
-function anTrend(r){const t=new Date();let months=[];
-  if(AN.mode==="yil"){const y=+r.lab;for(let m=0;m<12;m++)months.push(new Date(y,m,1))}
-  else{const end=AN.mode==="ay"?new Date(t.getFullYear(),t.getMonth()+AN.off,1):new Date(t.getFullYear(),t.getMonth(),1);for(let i=11;i>=0;i--)months.push(new Date(end.getFullYear(),end.getMonth()-i,1))}
-  const first=DB.tx.reduce((m,x)=>x.date<m?x.date:m,today()).slice(0,7);if(AN.mode!=="yil"){const k=months.findIndex(d=>ds(d).slice(0,7)>=first);if(k>0)months=months.slice(Math.min(k,months.length-3))}
-  const D=months.map(d=>{const k=ds(d).slice(0,7),c=anCalc(k+"-01",k+"-31");return{d,k,g:c.inn,x:c.out}}),max=Math.max(1,...D.map(v=>Math.max(v.g,v.x)));
-  const W=340,H=150,top=14,bot=22,ch=H-top-bot,w=W/D.length,bw=Math.min(11,(w-6)/2),sel=AN.mode==="ay"?anRange("ay",AN.off).a.slice(0,7):null,y=v=>top+ch-(v/max)*ch;
-  const now=today().slice(0,7);
-  const bars=D.map((v,i)=>{const cx=i*w+w/2,dim=sel&&v.k!==sel?.38:1,fut=v.k>now;const b1=v.g>0?`<rect x="${cx-bw-1}" y="${y(v.g)}" width="${bw}" height="${Math.max(top+ch-y(v.g),1)}" rx="2.5" fill="var(--acc)"/>`:"",b2=v.x>0?`<rect x="${cx+1}" y="${y(v.x)}" width="${bw}" height="${Math.max(top+ch-y(v.x),1)}" rx="2.5" fill="var(--c2)"/>`:"";
-    return`<g opacity="${fut?.25:dim}">${b1}${b2}</g><text x="${cx}" y="${H-6}" text-anchor="middle" font-size="10" font-weight="${v.k===sel?800:600}" fill="${v.k===sel?"var(--ink)":"var(--mut)"}">${MS[v.d.getMonth()]}</text><rect x="${i*w}" y="0" width="${w}" height="${H}" fill="transparent" data-anb="${v.k}" style="cursor:pointer"><title>${MONTHS[v.d.getMonth()]} ${v.d.getFullYear()} · gelir ${money(v.g,"TRY",0)} · gider ${money(v.x,"TRY",0)}</title></rect>`}).join("");
-  const cur=D.find(v=>v.k===sel);
+function anTrend(r,D0){const t=new Date(),ode=anView()==="ode",maas=AN.mode==="maas",first=D0.it.reduce((m,x)=>x.d<m?x.d:m,DB.tx.reduce((m,x)=>x.date<m?x.date:m,today()));let P=[];
+  if(maas)for(let i=11;i>=0;i--){const o=AN.off-i,q=anRange("maas",o);P.push({off:o,a:q.a,b:q.b,lab:q.lab,m:pd(q.a).getMonth(),sel:i===0})}
+  else{const S=[];if(AN.mode==="yil")for(let m=0;m<12;m++)S.push(new Date(+r.lab,m,1));else{const e=new Date(t.getFullYear(),t.getMonth()+(AN.mode==="ay"?AN.off:0),1);for(let i=11;i>=0;i--)S.push(new Date(e.getFullYear(),e.getMonth()-i,1))}
+    S.forEach(d=>{const k=ymKey(d);P.push({off:(d.getFullYear()-t.getFullYear())*12+d.getMonth()-t.getMonth(),a:k+"-01",b:lastDay(k),lab:MONTHS[d.getMonth()]+" "+d.getFullYear(),m:d.getMonth(),sel:AN.mode==="ay"&&k===r.a.slice(0,7)})})}
+  if(AN.mode!=="yil"){const k=P.findIndex(p=>p.b>=first);if(k>0)P=P.slice(Math.min(k,P.length-3))}
+  const D=P.map(p=>{const c=anCalc(D0,p.a,!ode&&p.b>today()?today():p.b);return{...p,k:p.off,g:c.inn,x:c.out,fut:p.a>today()}}),max=Math.max(1,...D.map(v=>Math.max(v.g,v.x)));
+  const W=340,H=150,top=14,bot=22,ch=H-top-bot,w=W/D.length,bw=Math.min(11,(w-6)/2),sel=D.some(v=>v.sel),y=v=>top+ch-(v/max)*ch;
+  const bars=D.map((v,i)=>{const cx=i*w+w/2,dim=sel&&!v.sel?.38:1;const b1=v.g>0?`<rect x="${cx-bw-1}" y="${y(v.g)}" width="${bw}" height="${Math.max(top+ch-y(v.g),1)}" rx="2.5" fill="var(--acc)"/>`:"",b2=v.x>0?`<rect x="${cx+1}" y="${y(v.x)}" width="${bw}" height="${Math.max(top+ch-y(v.x),1)}" rx="2.5" fill="var(--c2)"/>`:"";
+    return`<g opacity="${v.fut?(ode?Math.min(dim,.55):.25):dim}">${b1}${b2}</g><text x="${cx}" y="${H-6}" text-anchor="middle" font-size="10" font-weight="${v.sel?800:600}" fill="${v.sel?"var(--ink)":"var(--mut)"}">${MS[v.m]}</text><rect x="${i*w}" y="0" width="${w}" height="${H}" fill="transparent" data-anb="${v.k}" style="cursor:pointer"><title>${v.lab} · gelir ${money(v.g,"TRY",0)} · gider ${money(v.x,"TRY",0)}</title></rect>`}).join("");
+  const cur=D.find(v=>v.sel);
   return`<div class="anleg"><span><i style="background:var(--acc)"></i>Gelir</span><span><i style="background:var(--c2)"></i>Gider</span></div>
-  <div class="antip">${cur?`${MONTHS[cur.d.getMonth()]}: gelir ${money(cur.g,"TRY",0)} · gider ${money(cur.x,"TRY",0)}`:"Bir aya dokun, o ayın ayrıntısı açılsın."}</div>
-  <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Aylık gelir ve gider"><line x1="0" x2="${W}" y1="${top+ch+.5}" y2="${top+ch+.5}" stroke="var(--line)"/><line x1="0" x2="${W}" y1="${top}" y2="${top}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="0" y="10" font-size="10" font-weight="700" fill="var(--mut)">${money(max,"TRY",0)}</text>${bars}</svg>`}
-function anList(title,list){const tot=list.reduce((s,t)=>s+toTRY(t),0);sheet(head(esc(title))+`<p class="mut" style="margin:-4px 2px 10px;font-weight:700">${list.length} kayıt · ${money(tot,"TRY",0)}</p>${[...list].sort((a,b)=>b.date.localeCompare(a.date)).map(txRow).join("")||'<div class="mut">Kayıt yok.</div>'}`)}
-function renderStats(){const r=anRange(AN.mode,AN.off),end=r.cur&&r.b>today()?today():r.b,c=anCalc(r.a,end),box=$("stBox");
-  let pr=null,pc=null;if(AN.mode!=="tum"){pr=anRange(AN.mode,AN.off-1);if(r.cur){const n=dayN(r.a,end);const e=new Date(pd(pr.a));e.setDate(e.getDate()+n-1);pr.b=ds(e)<pr.b?ds(e):pr.b}pc=anCalc(pr.a,pr.b)}
-  const days=Math.max(1,dayN(r.a,end)),net=c.inn-c.out,rate=c.inn>0?net/c.inn:null,ch=pc&&pc.out>0?(c.out-pc.out)/pc.out:null;
+  <div class="antip">${cur?`${cur.lab}: gelir ${money(cur.g,"TRY",0)} · gider ${money(cur.x,"TRY",0)}`:"Bir aya dokun, o ayın ayrıntısı açılsın."}</div>
+  <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Dönem dönem gelir ve gider"><line x1="0" x2="${W}" y1="${top+ch+.5}" y2="${top+ch+.5}" stroke="var(--line)"/><line x1="0" x2="${W}" y1="${top}" y2="${top}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="0" y="10" font-size="10" font-weight="700" fill="var(--mut)">${money(max,"TRY",0)}</text>${bars}</svg>`}
+function anList(title,list){const ode=anView()==="ode",tot=list.reduce((s,x)=>s+x.v,0);sheet(head(esc(title))+`<p class="mut" style="margin:-4px 2px 10px;font-weight:700">${list.length} kayıt · ${money(tot,"TRY",0)}</p>${[...list].sort((a,b)=>b.d.localeCompare(a.d)).map(x=>itRow(x,ode)).join("")||'<div class="mut">Kayıt yok.</div>'}`)}
+function anDates(){const r=AN.mode==="tarih"&&AN.f?{a:AN.f,b:AN.t}:anRange(AN.mode==="tarih"?"ay":AN.mode,AN.mode==="tarih"?0:AN.off);
+  sheet(head("Tarih seç")+`<div class="two"><div class="fld"><label for="adF">Başlangıç</label><input class="inp" type="date" id="adF" value="${r.a}"></div><div class="fld"><label for="adT">Bitiş</label><input class="inp" type="date" id="adT" value="${r.b}"></div></div>
+  <div class="hint">Bitiş günü de dahildir. İstediğin zaman "Sıfırla" ile bu aya dönersin.</div><div class="sfoot"><button class="btn" id="adOk">Göster</button></div>`,()=>{$("adOk").onclick=()=>{let f=$("adF").value,t=$("adT").value;if(!f||!t){toast("İki tarihi de seç");return}if(f>t)[f,t]=[t,f];AN.mode="tarih";AN.off=0;AN.f=f;AN.t=t;closeSheet();renderStats()}})}
+function renderStats(){if(AN.mode==="maas"&&!(hasFin()&&payPeriod())||AN.mode==="tarih"&&!AN.f){AN.mode="ay";AN.off=0}
+  const view=anView(),ode=view==="ode",D=anBuild(view),r=anRange(AN.mode,AN.off),end=!ode&&r.b>today()?today():r.b,c=anCalc(D,r.a,end),box=$("stBox"),nav=AN.mode!=="tum",T=today();
+  let pr=null,pc=null;if(nav){pr=anRange(AN.mode,AN.off-1);if(!ode&&r.cur){const e=shiftD(pr.a,dayN(r.a,end)-1);if(e<pr.b)pr.b=e}pc=anCalc(D,pr.a,pr.b)}
+  const exp=ode&&nav?anExpInc(r.a,r.b):0,inn=c.inn+exp,days=Math.max(1,dayN(r.a,end)),net=inn-c.out-c.ex,rate=inn>0?net/inn:null,ch=pc&&pc.out>0?(c.out-pc.out)/pc.out:null;
+  const wait=ode?[...c.G,...c.X].filter(x=>x.d>T).reduce((s,x)=>s+x.v,0):0;
   const cats=Object.keys(c.by).map(id=>({id,v:c.by[id],n:cat(id).n,c:cat(id).c,k:c.cn[id],pv:pc?pc.by[id]||0:0})).sort((a,b)=>b.v-a.v);
   const sl=cats.length>7?[...cats.slice(0,6),{id:"_rest",n:"Diğer kalemler",c:"var(--mut)",v:cats.slice(6).reduce((s,x)=>s+x.v,0)}]:cats;
-  const mer={};c.G.forEach(t=>{const k=t.secret?"__gizli":merchKey(t.note);if(!k)return;(mer[k]=mer[k]||{k,n:t.secret?"🔒 Gizli kayıtlar":kTitle(k),v:0,l:[]});mer[k].v+=toTRY(t);mer[k].l.push(t)});
+  const mer={};c.G.forEach(x=>{const t=x.t,k=t.secret?"__gizli":merchKey(t.note);if(!k)return;(mer[k]=mer[k]||{k,n:t.secret?"🔒 Gizli kayıtlar":kTitle(k),v:0,l:[]});mer[k].v+=x.v;mer[k].l.push(x)});
   const ml=Object.values(mer).sort((a,b)=>b.v-a.v).slice(0,6);
-  const MC={kredi:"var(--c1)",nakit:"var(--c3)",banka:"var(--c7)"},meth=[...METHODS.map(m=>({id:m.id,n:m.n,c:MC[m.id],v:c.G.filter(t=>t.method===m.id).reduce((s,t)=>s+toTRY(t),0)})),{id:"x",n:"Belirtilmemiş",c:"var(--c8)",v:c.G.filter(t=>!MC[t.method]).reduce((s,t)=>s+toTRY(t),0)}].filter(m=>m.v>0);
-  const canNext=AN.mode!=="tum"&&AN.off<0,first=DB.tx.reduce((m,x)=>x.date<m?x.date:m,today()),canPrev=AN.mode!=="tum"&&anRange(AN.mode,AN.off-1).b>=first;
-  box.innerHTML=`${segHTML("anm",[{id:"ay",n:"Ay"},{id:"yil",n:"Yıl"},{id:"tum",n:"Tümü"}],AN.mode,"t3")}
-  <div class="annav">${AN.mode==="tum"?`<span></span><b>${r.lab}</b><span></span>`:`<button id="anP" ${canPrev?"":"disabled"} aria-label="Önceki">‹</button><b>${r.lab}</b><button id="anN" ${canNext?"":"disabled"} aria-label="Sonraki">›</button>`}</div>
-  <div class="ansum"><span class="mut" style="font-weight:700;font-size:14px">Toplam harcama</span><div class="big">${money(c.out,"TRY",0)}</div>
-    ${ch!=null?`<div class="cmp ${ch<=0?"pos":"neg"}">${ch<=0?"▼":"▲"} ${pct(Math.abs(ch))} <span class="mut" style="font-weight:600">${r.cur?`geçen ${r.unit}ın aynı günlerine göre`:`geçen ${r.unit}a göre`}</span></div>`:""}
-    <div class="angrid"><div><span>Gelir</span><b class="pos">${money(c.inn,"TRY",0)}</b></div><div><span>Kalan</span><b class="${net>=0?"pos":"neg"}">${(net>=0?"+":"")+money(net,"TRY",0)}</b></div><div><span>Tasarruf oranı</span><b>${rate==null?"—":rate<0?"Gelirden fazla harcama":pct(rate)}</b></div><div><span>Günlük ortalama</span><b>${money(c.out/days,"TRY",0)}</b></div></div></div>
+  const MC={kredi:"var(--c1)",nakit:"var(--c3)",banka:"var(--c7)"},sum=f=>c.G.filter(f).reduce((s,x)=>s+x.v,0),meth=[...METHODS.map(m=>({id:m.id,n:m.n,c:MC[m.id],v:sum(x=>x.t.method===m.id)})),{id:"x",n:"Belirtilmemiş",c:"var(--c8)",v:sum(x=>!MC[x.t.method])}].filter(m=>m.v>0);
+  const ins=c.G.filter(x=>x.n>1).sort((a,b)=>b.v-a.v),insS=ins.reduce((s,x)=>s+x.v,0),insW=ode||r.b<=T?0:D.it.filter(x=>x.n>1&&x.d>T&&x.d>=r.a&&x.d<=r.b).reduce((s,x)=>s+x.v,0);
+  const first=D.it.reduce((m,x)=>x.d<m?x.d:m,DB.tx.reduce((m,x)=>x.date<m?x.date:m,T)),canPrev=nav&&anRange(AN.mode,AN.off-1).b>=first,canNext=nav&&(ode?[...D.it,...D.ex].some(x=>x.d>r.b):r.b<T);
+  const EX={kredi:"Kredi taksitleri",borc:"Elden borç ödemeleri",kart:"Kurulumdan önceki kart borcu"},exL=Object.keys(EX).map(k=>({k,v:c.X.filter(x=>x.k===k).reduce((s,x)=>s+x.v,0)})).filter(x=>x.v>0.5);
+  const cmpT=AN.mode==="tarih"?(!ode&&r.cur?"önceki dönemin aynı günlerine göre":`önceki ${r.n} güne göre`):!ode&&r.cur?`geçen ${r.unit==="dönem"?"dönemin":r.unit+"ın"} aynı günlerine göre`:`${AN.off?"önceki":"geçen"} ${r.unit==="dönem"?"döneme":r.unit+"a"} göre`;
+  box.innerHTML=`${segHTML("anm",[{id:"ay",n:"Ay"},...(hasFin()&&payPeriod()?[{id:"maas",n:"Maaş"}]:[]),{id:"yil",n:"Yıl"},{id:"tarih",n:"Tarih"},{id:"tum",n:"Tümü"}],AN.mode,hasFin()&&payPeriod()?"t5":"t4y")}
+  ${anCanPay()?`<div data-new="anzaman" style="border-radius:16px;margin-bottom:14px">${segHTML("anz",[{id:"har",n:"Harcadığım zaman"},{id:"ode",n:"Ödediğim zaman"}],view,"nom")}</div>`:""}
+  <div class="annav">${!nav?`<span></span><b>${r.lab}</b><span></span>`:`<button id="anP" ${canPrev?"":"disabled"} aria-label="Önceki">‹</button><b>${r.lab}</b><button id="anN" ${canNext?"":"disabled"} aria-label="Sonraki">›</button>`}</div>
+  ${AN.mode==="tarih"?`<div class="anrs"><button class="btn alt" id="anE">Tarihleri değiştir</button><button class="btn alt" id="anR">Sıfırla</button></div>`:""}
+  <div class="ansum"><span class="mut" style="font-weight:700;font-size:14px">${ode?"Harcamalar için ödenen":"Toplam harcama"}</span><div class="big">${money(c.out,"TRY",0)}</div>
+    ${ch!=null?`<div class="cmp ${ch<=0?"pos":"neg"}">${ch<=0?"▼":"▲"} ${pct(Math.abs(ch))} <span class="mut" style="font-weight:600">${cmpT}</span></div>`:""}
+    <div class="angrid"><div><span>${exp>0?"Gelir (beklenen dahil)":"Gelir"}</span><b class="pos">${money(inn,"TRY",0)}</b></div><div><span>Kalan</span><b class="${net>=0?"pos":"neg"}">${(net>=0?"+":"")+money(net,"TRY",0)}</b></div>${ode?`<div><span>Cebinden çıkan toplam</span><b>${money(c.out+c.ex,"TRY",0)}</b></div><div><span>${wait>0.5?"Henüz günü gelmeyen":"Günlük ortalama"}</span><b>${money(wait>0.5?wait:(c.out+c.ex)/days,"TRY",0)}</b></div>`:`<div><span>Tasarruf oranı</span><b>${rate==null?"—":rate<0?"Gelirden fazla harcama":pct(rate)}</b></div><div><span>Günlük ortalama</span><b>${money(c.out/days,"TRY",0)}</b></div>`}</div></div>
+  ${exL.length?`<div class="ancard"><h3>Harcama sayılmayan ödemeler</h3>${exL.map(x=>`<div class="anrow"><span class="n">${EX[x.k]}${x.k==="kart"?`<small>Kurulumda girdiğin borç; kategorisi bilinmiyor</small>`:""}</span><span class="v">${money(x.v,"TRY",0)}</span></div>`).join("")}</div>`:""}
   ${c.out>0?`<div class="ancard"><h3>Kategoriler</h3><div class="andn">${anDonut(sl,c.out)}</div>
-    ${cats.map(x=>{const d=x.v-x.pv;return`<button class="anrow" data-anc="${x.id}"><i style="background:${x.c}"></i><span class="n">${esc(x.n)}<small>${pct(x.v/c.out)} · ${x.k} kayıt</small></span><span class="v">${money(x.v,"TRY",0)}${pc&&pc.out>0?`<small class="${d<=0?"pos":"neg"}">${d<=0?"▼":"▲"} ${money(Math.abs(d),"TRY",0)}</small>`:""}</span></button>`}).join("")}</div>`:`<div class="ancard"><div class="mut">Bu dönemde harcama kaydı yok.</div></div>`}
-  <div class="ancard"><h3>${AN.mode==="yil"?r.lab+" ayları":"Son aylar"}</h3>${anTrend(r)}</div>
+    ${cats.map(x=>{const d=x.v-x.pv;return`<button class="anrow" data-anc="${x.id}"><i style="background:${x.c}"></i><span class="n">${esc(x.n)}<small>${pct(x.v/c.out)} · ${x.k} kayıt</small></span><span class="v">${money(x.v,"TRY",0)}${pc&&pc.out>0?`<small class="${d<=0?"pos":"neg"}">${d<=0?"▼":"▲"} ${money(Math.abs(d),"TRY",0)}</small>`:""}</span></button>`}).join("")}</div>`:`<div class="ancard"><div class="mut">Bu dönemde ${ode?"ödemesi gelen harcama":"harcama kaydı"} yok.</div></div>`}
+  ${ins.length||insW>0.5?`<div class="ancard" data-new="antaksit"><h3>Bu dönemin taksitleri · ${money(insS,"TRY",0)}</h3>${ins.slice(0,5).map(x=>`<button class="anrow" ${x.plan?`data-ipl="${x.plan}" data-iac="${x.acc}"`:`data-itx="${x.t.id}"`}><span class="n">${isSecret(x.t)?"🔒 Gizli kayıt":esc(x.t.note||catOf(x.t).n)}<small>${itLine(x)}</small></span><span class="v">${money(x.v,"TRY",0)}</span></button>`).join("")}${ins.length>5?`<button class="lnk" id="anI" style="display:block;margin:8px auto 0">Tümünü gör (${ins.length})</button>`:""}${insW>0.5?`<p class="mut" style="font-size:13px;margin:8px 0 0">Dönem sonuna kadar ${money(insW,"TRY",0)} taksit daha var.</p>`:""}</div>`:""}
+  <div class="ancard"><h3>${AN.mode==="yil"?r.lab+" ayları":AN.mode==="maas"?"Son maaş dönemleri":"Son aylar"}</h3>${anTrend(r,D)}</div>
   ${ml.length?`<div class="ancard"><h3>En çok harcadığın yerler</h3>${ml.map((m,i)=>`<button class="anrow" data-anr="${i}"><span class="n">${esc(m.n)}<small>${m.l.length} kez</small></span><span class="v">${money(m.v,"TRY",0)}</span></button>`).join("")}</div>`:""}
   ${meth.length?`<div class="ancard"><h3>Nasıl ödedin?</h3><div class="anstack">${meth.map(m=>`<i style="flex:${m.v};background:${m.c}"></i>`).join("")}</div>${meth.map(m=>`<div class="anrow" style="padding:6px 0"><i style="background:${m.c}"></i><span class="n">${m.n}</span><span class="v">${pct(m.v/c.out)} · ${money(m.v,"TRY",0)}</span></div>`).join("")}</div>`:""}
-  <p class="annote">Taksitli alışverişler alışveriş gününde tam tutarıyla sayılır. Kart borcu ödemeleri ve hesaplar arası aktarımlar harcama sayılmaz.</p>`;
-  bindSeg("anm",v=>{AN.mode=v;AN.off=0;renderStats()});
+  <p class="annote">${ode?"Kart harcamaları, ekstrelerinin son ödeme gününde sayılır; kartı erken ya da geç ödemen bunu değiştirmez. Nakit ve banka harcamaları yapıldıkları gün sayılır.":"Taksitli alışverişlerde her ay yalnızca o ayın taksiti sayılır. Kart borcu ödemeleri, kredi taksitleri ve aktarımlar harcama sayılmaz."}</p>`;
+  bindSeg("anm",v=>{if(v==="tarih"){renderStats();anDates();return}AN.mode=v;AN.off=0;renderStats()});bindSeg("anz",v=>{DB.settings.anView=v;AN.off=0;persist();renderStats()});
   if($("anP"))$("anP").onclick=()=>{AN.off--;renderStats()};if($("anN"))$("anN").onclick=()=>{AN.off++;renderStats()};
-  box.querySelectorAll("[data-anc]").forEach(b=>b.onclick=()=>{const id=b.dataset.anc;if(id==="_rest"){anList("Diğer kalemler · "+r.lab,c.G.filter(t=>!sl.some(s=>s.id===t.cat)));return}anList(cat(id).n+" · "+r.lab,c.G.filter(t=>t.cat===id))});
+  if($("anE"))$("anE").onclick=anDates;if($("anR"))$("anR").onclick=()=>{AN.mode="ay";AN.off=0;AN.f=AN.t="";renderStats()};if($("anI"))$("anI").onclick=()=>anList("Taksitler · "+r.lab,ins);
+  box.querySelectorAll("[data-anc]").forEach(b=>b.onclick=()=>{const id=b.dataset.anc;if(id==="_rest"){anList("Diğer kalemler · "+r.lab,c.G.filter(x=>!sl.some(s=>s.id===x.t.cat)));return}anList(cat(id).n+" · "+r.lab,c.G.filter(x=>x.t.cat===id))});
   box.querySelectorAll("[data-anr]").forEach(b=>b.onclick=()=>{const m=ml[+b.dataset.anr];anList(m.n+" · "+r.lab,m.l)});
-  box.querySelectorAll("[data-anb]").forEach(b=>b.onclick=()=>{const k=b.dataset.anb;if(k>today().slice(0,7))return;const t=new Date(),[y,m]=k.split("-").map(Number);AN.mode="ay";AN.off=(y-t.getFullYear())*12+(m-1-t.getMonth());renderStats()});
+  box.querySelectorAll("[data-anb]").forEach(b=>b.onclick=()=>{const o=+b.dataset.anb;if(o>0&&!ode)return;if(AN.mode!=="maas")AN.mode="ay";AN.off=o;renderStats()});markNew(box)
 }
 
 /* ===== Ayarlar › Kategoriler ===== */
