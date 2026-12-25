@@ -84,6 +84,7 @@ button{cursor:pointer}
 .minv .btn{flex:none}
 
 #acctSet .btns .btn{flex:none;width:100%}
+.invite .iem{color:var(--ink);font-weight:800;overflow-wrap:anywhere}.invite.wait{border-color:transparent}.minb{display:flex;align-items:center;gap:16px;padding:12px 0}.minb .btn{flex:1;min-height:46px}
 </style>
 </head>
 <body>
@@ -359,7 +360,7 @@ textarea.inp{height:auto;min-height:90px;padding:12px 14px;resize:vertical}
   <button class="back" id="setBack">‹ Geri</button>
   <h2 class="sgh" id="sgTitle" style="display:none"></h2>
   <div id="setMenu"></div>
-    <p id="appVer" style="text-align:center;color:var(--mut);font-size:13px;margin:18px 0 4px">Balance sürüm 2.3 · 24 Aralık 2026</p>
+    <p id="appVer" style="text-align:center;color:var(--mut);font-size:13px;margin:18px 0 4px">Balance sürüm 2.3.1 · 25 Aralık 2026</p>
   <button data-sg="look" class="set tap" id="lookOpen" style="display:flex;align-items:center;gap:12px;border:0;width:100%;text-align:left"><span style="flex:1"><h3 style="margin:0 0 2px">Görünüm ve ana sayfa</h3><span class="mut" id="lookSum" style="font-size:14px"></span></span><span class="chev">›</span></button>
   <button data-sg="para" class="set tap" id="finOpen" style="display:flex;align-items:center;gap:12px;border:0;width:100%;text-align:left"><span style="flex:1"><h3 style="margin:0 0 2px">Varlık, borç ve gelirler</h3><span class="mut" style="font-size:14px">Hesaplar, kartlar, krediler, maaş, ay sonu kontrolü</span></span><span class="chev">›</span></button>
   <div data-sg="para" class="set"><h3>Varsayılan ödeme</h3><p>Elle eklediğin harcamalarda hangisi seçili gelsin? Fişlerde her zaman sorulur.</p><select class="inp" id="sPay" aria-label="Varsayılan ödeme"></select></div>
@@ -836,7 +837,7 @@ function renderGroup(g){
 
 /* ================= Alt sayfa altyapısı ================= */
 function sheet(html,bind){ui.onClose=null;$("toast").classList.remove("on");$("sheetBody").innerHTML=html;$("scrim").classList.add("on");$("sheet").classList.add("on");$("sheet").scrollTop=0;$("sheetBody").querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheet);bind&&bind();fmtAll($("sheetBody"));markNew($("sheetBody"))}
-function closeSheet(){const oc=ui.onClose;ui.onClose=null;if(oc)oc();if(window.App&&typeof onbTick==="function"){onbTick();pendTick();popTick();motTick()}$("scrim").classList.remove("on");$("sheet").classList.remove("on");if(window.Sync)setTimeout(()=>window.Sync.sheetClosed(),0)}
+function closeSheet(){const oc=ui.onClose;ui.onClose=null;if(oc)oc();if(window.App&&typeof onbTick==="function"){invTick();onbTick();pendTick();popTick();motTick()}$("scrim").classList.remove("on");$("sheet").classList.remove("on");if(window.Sync)setTimeout(()=>window.Sync.sheetClosed(),0)}
 $("scrim").onclick=closeSheet;
 const head=t=>`<div class="shead"><h3>${t}</h3><button class="x" data-close aria-label="Kapat">×</button></div>`;
 function readPhoto(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const M=1100,s=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);const out=c.toDataURL("image/jpeg",.66);try{const H=2000,z=Math.min(2,H/Math.max(img.width,img.height)),k=document.createElement("canvas");k.width=Math.round(img.width*z);k.height=Math.round(img.height*z);const x=k.getContext("2d");x.drawImage(img,0,0,k.width,k.height);const d=x.getImageData(0,0,k.width,k.height),p=d.data;for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=p[i]*.299+p[i+1]*.587+p[i+2]*.114;x.putImageData(d,0,0);ocrHi={key:out,img:k.toDataURL("image/jpeg",.85)}}catch(e){ocrHi=null}res(out)};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
@@ -1268,8 +1269,9 @@ function renderSet(){
   $("photoAll").disabled=!np;$("photoAll").onclick=()=>confirmBox("Tüm fiş fotoğrafları silinsin mi?",`${np} fotoğraf silinecek. Harcama kayıtları kalır.`,()=>{DB.tx.forEach(t=>t.photo=null);DB.groups.forEach(g=>g.exp.forEach(x=>x.photo=null));persist();renderSet();toast("Fotoğraflar silindi")});
 }
 /* ===== Neler yeni ve "Yeni" işaretleri ===== */
-const APP_VER="2.3";
+const APP_VER="2.3.1";
 const WHATSNEW=[
+ {v:"2.3.1",d:"25 Aralık 2026",items:["<b>Grup daveti düzeldi.</b> Davet edince mesaj ekranı kendiliğinden açılır. Bağlantı mesajın en başındadır; istersen yalnız bağlantıyı da kopyalayabilirsin.","Davet edilen kişi giriş yapınca daveti pencerede görür ve oradan katılır.","Gruba katılınca harcamaların boş görünmesine ve e-postasını sonradan doğrulayanın daveti görememesine yol açabilen iki hata giderildi.","Davet göremeyen kişi hangi adresle girdiğini görür."]},
  {v:"2.3",d:"24 Aralık 2026",items:["<b>Planla:</b> Tatil, telefon, sigorta gibi büyük bir harcamayı önceden yaz. Ayda ne kadar ayırman gerektiğini ve Kasa'nın yetip yetmeyeceğini söyler; yetmiyorsa uygun ayı önerir.","Planın ödeme takviminde ve Rota'da \"planlanan\" olarak görünür. Gerçekleşene kadar harcama ya da borç sayılmaz.","Günü gelince hatırlatır; onaylarsan harcamaya çevrilir. Yeri: Ödenecekler ve Analiz › Rota."]},
  {v:"2.2",d:"24 Aralık 2026",items:["<b>Ay özeti:</b> Yeni ayın ilk günlerinde geçen ayın iyi gidenlerini gösterir: ne kadar az harcadın, hangi limitini tuttun, borcun ne kadar azaldı. Eski aylar için Analiz'de de var.","<b>Kutlamalar:</b> Birikim hedefinin %25, %50, %75 ve %100'ünde, kredin ya da bir taksidin bitince haber verir ve ayda ne kadar rahatlayacağını yazar.","İstemezsen Ayarlar › Kişiselleştirme ve temalar › Uyarılar'dan kapatabilirsin."]},
  {v:"2.1.3",d:"24 Aralık 2026",items:["<b>Grupta mutabakat:</b> Harcamalar bitince yönetici hesabı onaya gönderir. Üyeler payını görür, onaylar ya da itiraz eder. Herkes onaylayınca kayıtlar kilitlenir, yalnız görüntülenir.","<b>Sonradan değişiklik:</b> Bir üye nedenini yazıp ister, diğerleri onaylarsa yalnız yönetici düzeltir ve yeniden onay alınır. Kimin neyi değiştirdiği geçmişte kalır.","<b>Grup yöneticisi:</b> Grubu kuran kişidir. Yöneticilik başka bir üyeye devredilebilir.","<b>Grup özeti:</b> Payın, ödediğin, kişilere ve günlere göre dağılım. Biten gruplar Geçmiş gruplar'da durur."]},
@@ -2598,7 +2600,7 @@ const HELP=[
  {id:"motive",e:"🌟",t:"Ay özeti ve kutlamalar",s:"İyi gidenler",go:"analiz",gt:"Analiz'i aç",p:["Yeni ayın ilk açılışında geçen ayın özeti çıkar: toplam harcaman ve iyi gidenler. Örneğin tuttuğun limitler, azalan borcun, hedeflerine eklediğin para. Eski bir ayı görmek için Analiz'de o aya git.","Birikim hedefinin dörtte birinde, yarısında, dörtte üçünde ve sonunda; ayrıca bir kredi ya da kart taksidi bitince kutlama çıkar.","Borç ve hedef karşılaştırması için iki ayın kaydı gerekir. Kapatmak için: Ayarlar › Kişiselleştirme ve temalar › Uyarılar."]},
  {id:"mali",e:"⚖️",t:"Analiz: Mali durum",s:"Net varlık ve ödeme takvimi",go:"mali",p:["<b>Net varlık:</b> Tüm varlıklarından tüm borçların çıkarılınca kalan.","<b>Ödeme takvimi:</b> Önümüzdeki 12 ayda bugün belli olan kart, kredi ve fatura ödemeleri. Aya dokununca gün gün açılır. Yeni harcamaların dahil değildir.","Bir taksit ya da kredi bitince o aydan sonra ne kadar rahatlayacağın yazar."]},
  {id:"rota",e:"🧭",t:"Analiz: Rota",s:"Tahminler ve karar yardımcıları",go:"rota",p:["Önündeki 12 ayı kayıtlarına göre tahmin eder. Önce <b>aylık yaşam giderini</b> yazman gerekir: taksit ve faturalar dışında ayda ne harcıyorsun?","<b>Borcun ne zaman kapanır:</b> Kartta tamamını, asgariyi ya da sabit bir tutarı ödemeyi faiziyle karşılaştırır.","<b>Ya şöyle olsa?</b> ve <b>Peşin mi taksit mi?</b> yalnızca denemedir, kayıtlarını değiştirmez.","<b>Denge puanı</b> dört parçanın toplamıdır: borç yükü, gelir-gider dengesi, güvenlik yastığı, ödeme düzeni. Bankaların kredi notuyla ilgisi yoktur.","Buradaki rakamlar tahmindir, kesin değildir ve finansal tavsiye yerine geçmez."]},
- {id:"paylasim",e:"👥",t:"Paylaşım",s:"Ortak harcama ve hesaplaşma",go:"share",p:["Seyahat ya da ev gibi ortak harcamalar için grup açarsın. Kimin ödediğini ve kimler arasında bölüneceğini seçersin; <b>Hesaplaşma</b> kimin kime ne vereceğini gösterir.","Arkadaşlarını e-postayla davet edebilirsin. Aynı e-postayla Balance'a girince daveti görür ve kendi harcamalarını ekler. Balance kullanmayan kişileri de adıyla ekleyebilirsin.","Grup harcamaları <b>Kasa'na, borcuna ve Analiz'e yansımaz</b>. Kendi bütçende görmek istediğini ayrıca normal harcama olarak eklersin.","<b>Grup kilidi:</b> Grubun sayfasındaki <b>Grubu kilitle</b> ile şifre koyarsın. Grup listede yalnız \"Kilitli grup\" olarak görünür; uygulamadan çıkınca yeniden kapanır. Kilit yalnız senin ekranındadır, diğer üyeler etkilenmez.","Bir grup kaydını kendi ekranında gizlersen diğer üyeler görmeye devam eder."]},
+ {id:"paylasim",e:"👥",t:"Paylaşım",s:"Ortak harcama ve hesaplaşma",go:"share",p:["Seyahat ya da ev gibi ortak harcamalar için grup açarsın. Kimin ödediğini ve kimler arasında bölüneceğini seçersin; <b>Hesaplaşma</b> kimin kime ne vereceğini gösterir.","Arkadaşını davet etmek için <b>Kişiler</b>'de e-postasını yaz; açılan ekrandan mesajı ona gönder (Balance kendisi e-posta göndermez). Aynı e-postayla girince daveti görür ve <b>Katıl</b>'a basar. Balance kullanmayan kişileri de adıyla ekleyebilirsin.","Grup harcamaları <b>Kasa'na, borcuna ve Analiz'e yansımaz</b>. Kendi bütçende görmek istediğini ayrıca normal harcama olarak eklersin.","<b>Grup kilidi:</b> Grubun sayfasındaki <b>Grubu kilitle</b> ile şifre koyarsın. Grup listede yalnız \"Kilitli grup\" olarak görünür; uygulamadan çıkınca yeniden kapanır. Kilit yalnız senin ekranındadır, diğer üyeler etkilenmez.","Bir grup kaydını kendi ekranında gizlersen diğer üyeler görmeye devam eder."]},
  {id:"mutabakat",e:"🤝",t:"Grupta mutabakat",s:"Onay, itiraz, düzeltme",go:"share",gt:"Paylaşım'ı aç",p:["Harcamalar bitince <b>grup yöneticisi</b> (grubu kuran) hesabı onaya gönderir. O andan sonra kayıtlar donar.","Her üye toplamı ve kendi payını görür, <b>Onaylıyorum</b> ya da <b>İtirazım var</b> der. İtiraz gelirse grup yeniden açılır. Herkes onaylayınca kayıtlar kilitlenir; yalnız ödemeler işaretlenebilir.","Sonradan yanlış bulunursa <b>Değişiklik iste</b>'ye dokunup nedenini yazarsın. Diğer üyeler onaylarsa yalnız yönetici düzeltir, sonra herkesin yeniden onayı alınır.","Balance kullanmayan kişilerin yerine yönetici onaylar ve bu yazılır. 7 gün yanıt vermeyen üye beklenmeden devam edilebilir.","Yönetici gruptan ayrılmadan önce yöneticiliği devreder: Kişiler › Yöneticiyi değiştir. Kimin ne yaptığı <b>Özet</b> sekmesindeki Geçmiş'te durur."]},
  {id:"gizlilik",e:"🔒",t:"Gizlilik ve güvenlik",s:"Şifre, kilit, gizli kayıt",go:"hesap",gt:"Güvenlik ayarları",p:["Kişisel kayıtların telefonunda <b>Balance şifrenle</b> şifrelenir, öyle saklanır. Uygulamayı yapan dahil kimse okuyamaz.","Grup kayıtları kişisel kayıtların gibi şifrelenmez; erişim grup üyeleriyle sınırlıdır. Gruplara özel bilgi yazma.","<b>Kurtarma kodunu</b> güvenli bir yerde sakla. Şifreni unutursan verilerini yalnızca bu kodla açabilirsin.","İstersen uygulamayı <b>Face ID ve PIN</b> ile kilitlersin. Bir kaydı <b>Gizli</b> işaretlersen listelerde notu ve fişi görünmez."]},
  {id:"yedek",e:"🗂",t:"Yedek ve sıfırlama",s:"Yedek alma, geri yükleme",go:"veri",gt:"Veriler'i aç",p:["Kayıtların hesabına bağlıdır; yeni telefonda aynı hesapla girip Balance şifreni yazınca geri gelir.","Ayrıca Ayarlar › Veriler'den <b>yedek</b> alabilirsin. Yedek şifresizdir, bu yüzden kimsenin göremeyeceği bir yerde sakla.","<b>Sıfırla</b> üç seçenek sunar: yalnızca başlangıç rakamları, hesaplar ve kartlar ya da her şey. Balance şifreni sorar, önce yedek almanı önerir. Önceki hâlin 60 gün Son silinenler'de durur."]},
@@ -2615,6 +2617,8 @@ const HFAQ=[
  {q:"Balance şifremi unutursam ne olur?",a:"Kurtarma kodunla verilerini açıp yeni şifre belirlersin. Şifre de kod da yoksa kişisel kayıtlar açılamaz; kimse kurtaramaz. Kodun kaybolduysa şimdi yenisini oluştur.",go:"hesap",gt:"Yeni kurtarma kodu"},
  {q:"Grup harcamaları neden Kasa'mdan düşmüyor?",a:"Grup hesabı yalnız kimin kime ne vereceğini gösterir, kişisel bütçenden ayrıdır. Kendi kartınla ödediğini bütçende de görmek istersen + ile normal harcama olarak ekle.",go:"share"},
  {q:"Gruba neden harcama ekleyemiyorum?",a:"Grup onaydaysa ya da mutabık kalındıysa kayıtlar kilitlidir. Grubun başındaki <b>Değişiklik iste</b> ile yeniden açılmasını isteyebilirsin.",go:"share"},
+ {q:"Davet ettiğim kişi daveti göremiyor",a:"Davet ettiğin e-postanın aynısıyla girmiş olmalı; Paylaşım ekranında hangi adresle girdiği yazar. E-posta ve şifreyle hesap açtıysa gelen doğrulama bağlantısına da dokunmalı (Spam klasörüne de baksın). Adres farklıysa Kişiler'de <b>Geri al</b> deyip doğru adrese yeniden davet et.",go:"share"},
+ {q:"Balance'ı ana ekrana nasıl eklerim?",a:"iPhone: Safari'de aç, Paylaş simgesine dokun, <b>Ana Ekrana Ekle</b>'yi seç. Android: Chrome'da ⋮ menüsünden <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>. Simgeden ilk açışta bir kez daha giriş yapılır."},
  {q:"Grup şifremi unuttum",a:"Kilitli gruba dokun, <b>Şifremi unuttum</b>'u seç ve Balance şifreni yaz. Sonra yeni grup şifresi belirlersin; kayıtlar etkilenmez.",go:"share"},
  {q:"PIN'imi unuttum",a:"Kilit ekranında <b>PIN'i unuttum</b>'a dokun ve Balance şifrenle gir. Sonra yeni PIN belirleyebilirsin."},
  {q:"Yüklediğim ekstre bir yere gönderiliyor mu?",a:"Hayır. Dosya telefonunda okunur ve saklanmaz. Yalnızca onayladığın harcamalar, tarihler ve taksitler kaydedilir; ad, hesap ve kart numarası alınmaz. (Fişlerde, yalnız sen istersen kartın son 4 hanesi hatırlanır.)"},
@@ -2666,9 +2670,14 @@ const setupOpen=()=>!hasFin()||(onb().step!=null&&!F().accounts.length);
 function onbKind(){const o=onb();if(o.later===today()||o.never===APP_VER)return null;if(!setupOpen())return redMiss()?"half":null;
   if(o.n||hasFin()||DB.tx.length||DB.bills.length||F().accounts.length||F().incomes.length)return"half";return"wel"}
 const onbBusy=()=>{const g=$("gate");return!window.Sync||!Sync.ready||document.hidden||$("sheet").classList.contains("on")||$("dlg").classList.contains("on")||!!(g&&g.style.display!=="none"&&getComputedStyle(g).display!=="none")||(lockCfg().on&&!ui.unlocked)||!!$("wel")||!!$("tour")||!!$("splash")||!!$("pop")};
-let onbT=null;function onbTick(){if(onbOff())return;clearTimeout(onbT);onbT=setTimeout(async()=>{if(onbBusy()||!onbKind())return;
+/* Davet, karşılama ve kurulumdan önce gelir. Aynı davet günde bir kez pencerede gösterilir */
+const invNew=()=>window.Sync&&Sync.inviteList?Sync.inviteList().filter(x=>(onb().inv||{})[x.gid]!==today()):[];
+let invT=null;function invTick(){clearTimeout(invT);invT=setTimeout(()=>{if(onbBusy()){if(invNew().length&&!onbOff())invT=setTimeout(invTick,1200);return}try{if(localStorage.getItem("bl_davet")==="1"){localStorage.removeItem("bl_davet");if(ui.view!=="share")go("share")}}catch(e){}
+  if(onbOff())return;const x=invNew()[0];if(!x)return;onbSet({inv:{[x.gid]:today()}});
+  infoPop({ic:"👥",t:"Grup davetin var",p:`<b>${esc(x.by)}</b> seni <b>${esc(x.name)}</b> grubuna davet etti.`,b:[["Katıl",()=>{onbSet({later:today()});go("share");Sync.join(x.gid)}],["Sonra",()=>{go("share");onbTick()}]]})},500)}
+let onbT=null;function onbTick(){if(onbOff())return;clearTimeout(onbT);onbT=setTimeout(async()=>{if(onbBusy()||invNew().length||!onbKind())return;
   // Veri gerçekten boş mu? Sunucudan doğrulanmadan (yavaş ya da kesik internet) karşılama açılmaz
-  if(!(await Sync.confirmLoaded()))return;const k=onbKind();if(onbBusy()||!k)return;k==="wel"?welcome():halfSheet()},900)}
+  if(!(await Sync.confirmLoaded()))return;const k=onbKind();if(onbBusy()||invNew().length||!k)return;k==="wel"?welcome():halfSheet()},900)}
 /* Başladığı yere dönmek için: açık ekranı hatırlar */
 const hereNow=()=>({v:ui.view,g:ui.setG||null,gr:ui.group||null});
 function backTo(p){if(!p)return;if(p.v==="set")goSet(p.g);else{go(p.v);if(p.v==="share"&&p.gr){ui.group=p.gr;render()}}}
@@ -2932,7 +2941,7 @@ function gsCard(g){const s=gsS(g),st=g._st||{},own=gsOwner(g),W=["vote","req"].i
   if(s==="fix")return box("y","🛠️",own?"Düzeltme sende":"Yönetici düzeltiyor",`${st.why?`${esc(gsL(g,st.whyN)||"Bir üye")}: "${esc(st.why)}". `:""}${own?"Kayıtları düzelt, sonra yeniden onaya gönder.":`Düzeltmeyi yalnız ${esc(gsAdmin(g))} yapabilir; sonra yeniden onayın istenecek.`}`,own?'<button class="btn" id="gsSend">Yeniden onaya gönder</button>':"");
   if(s==="closed"){const d=new Date(st.cl||st.at);return box("g","✓",`Mutabık kalındı · ${d.getDate()} ${MONTHS[d.getMonth()]}`,`Kayıtlar kilitli. Ödemeleri "Hesaplaşma"dan işaretleyebilirsin.${st.miss&&st.miss.length?` ${st.miss.map(p=>esc(gsL(g,p))).join(", ")} yanıt vermedi.`:""}${(st.off||[]).length?` ${st.off.map(p=>esc(gsL(g,p))).join(", ")} adına yönetici onayladı.`:""}`,'<button class="lnk" id="gsAskB">Değişiklik iste</button>')}
   return st.why?box("r","✋",gsL(g,st.whyN)===ME?"İtirazın iletildi":`${esc(gsL(g,st.whyN)||"Bir üye")} itiraz etti`,`"${esc(st.why)}"`,own?'<button class="btn" id="gsSend">Yeniden mutabakata gönder</button>':""):""}
-const gsFoot=g=>gsS(g)==="open"&&!(g._st||{}).why&&g.exp.length?(gsOwner(g)?'<button class="btn" id="gsSend" data-new="mutabakat" style="width:100%;margin-top:12px">🤝 Mutabakata gönder</button>':`<p class="annote" style="margin-top:12px">Harcamalar bitince yönetici (${esc(gsAdmin(g))}) mutabakata gönderir.</p>`):"";
+const gsFoot=g=>gsS(g)==="open"&&!(g._st||{}).why&&g.exp.length?(gsOwner(g)?'<button class="btn" id="gsSend" data-new="mutabakat" style="width:100%;margin-top:12px">🤝 Mutabakata gönder</button>':`<p class="annote" style="margin-top:12px">Harcamalar bitince yönetici (${esc(gsAdmin(g))}) mutabakata gönderir.</p>`):gsS(g)==="open"&&!g.exp.length&&gsOwner(g)?'<p class="annote" style="margin-top:12px">Mutabakat için önce harcama ekle.</p>':"";
 function gsBind(g){const on=(i,f)=>{if($(i))$(i).onclick=f};on("gsSend",()=>gsSend(g));on("gsOk",()=>gsApprove(g));on("gsNoB",()=>gsObject(g));on("gsAskB",()=>gsAsk(g));on("gsRej",()=>gsReject(g));
   on("gsBack",()=>confirmBox("Onay isteği geri çekilsin mi?","Grup yeniden düzenlemeye açılır.",async()=>{const st=g._st;if(await gsWrite(g,{s:st.b==="fix"?"fix":"open",r:st.r,why:null,whyN:null,diff:null},"onay isteğini geri çekti"))toast("Geri çekildi")},"Evet, geri çek"));
   on("gsForce",()=>{const m=gsWaiting(g).map(u=>gsR(g,gsLinked(g,u)));confirmBox("Yanıt beklemeden devam edilsin mi?",`${m.join(", ")} ${GS_WAIT} gündür yanıt vermedi. Kayda "yanıt vermedi" diye yazılır.`,async()=>{if(await gsFinish(g,m))toast("Tamam")},"Evet, devam et")})}
@@ -3066,7 +3075,7 @@ async function autoRates(force){if(!window.Sync||!Sync.ready)return;if(!force&&(
   const out={};["EUR","USD","HUF"].forEach(c=>{if(r&&r[c]>0)out[c]=+(1/r[c]).toFixed(c==="HUF"?4:2)});
   if(Object.keys(out).length===3){Object.assign(DB.settings.rates,out);DB.settings.ratesDate=today();DB.settings.ratesSrc=src;persist();try{renderSet()}catch(e){}if(force)toast("Kurlar güncellendi")}
   else if(force)toast("Kurlar alınamadı, internet bağlantını kontrol et")}
-function render(){rebuildCats();setTimeout(()=>{markNew();fmtAll($("v-set"))},0);setTimeout(()=>autoRates(),1500);applyLook();lockCheck();finTick();urlAdd();$("fab").style.display=ui.view==="set"?"none":"block";$("camFab").style.display=(ui.view==="home"||ui.view==="tx"||(ui.view==="share"&&ui.group))?"flex":"none";({home:renderHome,tx:renderTx,stats:renderStats,bills:renderBills,share:renderShare,set:renderSet})[ui.view]();badge();paintTip();paintPend();onbTick();pendTick();popTick();gsTick();motTick()}
+function render(){rebuildCats();setTimeout(()=>{markNew();fmtAll($("v-set"))},0);setTimeout(()=>autoRates(),1500);applyLook();lockCheck();finTick();urlAdd();$("fab").style.display=ui.view==="set"?"none":"block";$("camFab").style.display=(ui.view==="home"||ui.view==="tx"||(ui.view==="share"&&ui.group))?"flex":"none";({home:renderHome,tx:renderTx,stats:renderStats,bills:renderBills,share:renderShare,set:renderSet})[ui.view]();badge();paintTip();paintPend();invTick();onbTick();pendTick();popTick();gsTick();motTick()}
 paintEye();go("home");
 window.App={gsCan,gsAdminSheet,get DB(){return DB},setDB(d){DB=fix(d);paintEye();render();clearTimeout(window._wnT);window._wnT=setTimeout(checkWhatsNew,2500)},render,toast,confirmBox,sheet,closeSheet,head,esc,go,goSet,ui,ME,uid,money,ini,sample,fix,
   sheetOpen:()=>$("sheet").classList.contains("on"),
@@ -3224,8 +3233,8 @@ function demoBackend() {
     current: user,
     async googleSignIn() { const a = accounts(); const e = "demo@balance.app"; if (!a[e]) { a[e] = { uid: "demo-google", name: "Demo", pw: "" }; ls.set(KA, a); } setUser({ uid: a[e].uid, email: e, name: a[e].name, verified: true, provider: "google.com" }); },
     async emailSignIn(e, p) { const a = accounts()[lowerMail(e)]; if (!a || a.pw !== p) { const x = new Error("x"); x.code = "auth/invalid-credential"; throw x; } setUser({ uid: a.uid, email: lowerMail(e), name: a.name, verified: true, provider: "password" }); },
-    async emailSignUp(e, p, name) { const a = accounts(); e = lowerMail(e); if (a[e]) { const x = new Error("x"); x.code = "auth/email-already-in-use"; throw x; } a[e] = { uid: "u-" + hex(6), name, pw: p }; ls.set(KA, a); setUser({ uid: a[e].uid, email: e, name, verified: true, provider: "password" }); },
-    async resetPassword() {}, async sendVerify() {}, async refreshUser() { return user(); },
+    async emailSignUp(e, p, name) { const a = accounts(); e = lowerMail(e); if (a[e]) { const x = new Error("x"); x.code = "auth/email-already-in-use"; throw x; } a[e] = { uid: "u-" + hex(6), name, pw: p }; ls.set(KA, a); setUser({ uid: a[e].uid, email: e, name, verified: !window.__unver, provider: "password" }); },
+    async resetPassword() {}, async sendVerify() {}, async refreshUser() { const u = user(); if (u && window.__verNow) { u.verified = true; ls.set(KU, u); } return u; },
     async setName(n) { const u = user(); if (u) { u.name = n; ls.set(KU, u); } },
     async signOut() { ls.set(KU, null); },
     async getDoc(p) { return clone(docs[p] || null); },
@@ -3233,8 +3242,8 @@ function demoBackend() {
     async update(p, d) { if (!docs[p]) throw new Error("not-found"); docs[p] = { ...docs[p], ...clone(d) }; save(); fire([p]); },
     async listIds(col) { return Object.keys(docs).filter(p => parent(p) === col).map(p => p.slice(col.length + 1)); },
     async colIds(path) { return Object.keys(docs).filter(p => parent(p) === path); },
-    listenCol(path, cb) { const s = { type: "col", path, cb }; subs.add(s); const ch = Object.keys(docs).filter(p => parent(p) === path).map(p => ({ id: p.slice(path.length + 1), path: p, data: clone(docs[p]) })); setTimeout(() => cb(ch), 0); return () => subs.delete(s); },
-    listenQuery(col, field, val, cb) { const s = { type: "q", col, field, val, cb, seen: new Set() }; subs.add(s); const ch = []; Object.keys(docs).forEach(p => { const d = docs[p]; if (parent(p) === col && Array.isArray(d[field]) && d[field].includes(val)) { s.seen.add(p); ch.push({ id: p.slice(col.length + 1), path: p, data: clone(d) }); } }); setTimeout(() => cb(ch), 0); return () => subs.delete(s); },
+    listenCol(path, cb, err) { if (window.__denySubs > 0 && path.startsWith("groups/")) { window.__denySubs--; setTimeout(() => err({ code: "permission-denied" }), 0); return () => {}; } const s = { type: "col", path, cb }; subs.add(s); const ch = Object.keys(docs).filter(p => parent(p) === path).map(p => ({ id: p.slice(path.length + 1), path: p, data: clone(docs[p]) })); setTimeout(() => cb(ch), 0); return () => subs.delete(s); },
+    listenQuery(col, field, val, cb, err) { if (window.__denyInv > 0 && field === "invited") { window.__denyInv--; setTimeout(() => err({ code: "permission-denied" }), 0); return () => {}; } const s = { type: "q", col, field, val, cb, seen: new Set() }; subs.add(s); const ch = []; Object.keys(docs).forEach(p => { const d = docs[p]; if (parent(p) === col && Array.isArray(d[field]) && d[field].includes(val)) { s.seen.add(p); ch.push({ id: p.slice(col.length + 1), path: p, data: clone(d) }); } }); setTimeout(() => cb(ch), 0); return () => subs.delete(s); },
     async commit(ops) { ops.forEach(o => { if (o.t === "del") delete docs[o.path]; else docs[o.path] = clone(o.data); }); save(); fire(ops.map(o => o.path)); }
   };
 }
@@ -3262,16 +3271,24 @@ const AUTH_ERR = {
 const authErr = e => AUTH_ERR[e && e.code] || ("Giriş yapılamadı" + (e && e.code ? ` (${e.code})` : "") + ".");
 let lastLoginPw = null;
 
+/* Instagram, Facebook gibi uygulamaların içindeki tarayıcıda Google girişi engellenir */
+const inApp = () => /FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|TikTok|musical_ly|Snapchat|LinkedInApp|; wv\)/i.test(navigator.userAgent);
+const davetli = () => { try { return localStorage.getItem("bl_davet") === "1"; } catch (e) { return false; } };
+const invUrl = () => appUrl() + "?davet=1";
+async function copyTxt(t, ok) { try { await navigator.clipboard.writeText(t); A.toast(ok); } catch (e) { A.toast("Kopyalanamadı"); } }
 function signInScreen(note) {
   gate(`<h1 class="gt">Balance</h1><p class="gs">Your money. In balance.</p>
     ${DEMO ? '<div class="gnote">Bu bir önizleme. Veriler yalnızca bu tarayıcıda saklanır.</div>' : ""}
     ${note ? `<div class="gnote">${esc(note)}</div>` : ""}
+    ${inApp() ? `<div class="gnote">Balance başka bir uygulamanın içinde açıldı, burada giriş çalışmayabilir. ${/iPhone|iPad/.test(navigator.userAgent) ? "Safari" : "Chrome"}'${/iPhone|iPad/.test(navigator.userAgent) ? "de" : "da"} aç.<br><button class="lnk" id="gCopy" style="min-height:44px">Adresi kopyala</button></div>` : ""}
+    ${davetli() ? '<div class="gnote">👥 Bir gruba davetlisin. Davetin gönderildiği e-postayla gir; Gmail adresiyse en kolayı Google.</div>' : ""}
     <button class="gbtn" id="gGoogle">${GOOGLE_G}<span>Google ile devam et</span></button>
     <button class="gbtn" id="gMail"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><span>E-posta ile devam et</span></button>
     <div class="gmsg" id="gMsg"></div>
     <p class="gfine">Kişisel verilerin telefonunda şifrelenir; senden başka kimse göremez.</p>`, () => {
     $("gGoogle").onclick = async () => { msg("gMsg", ""); busy($("gGoogle"), true); try { await B.googleSignIn(); } catch (e) { if (!/popup-closed|cancelled-popup/.test(e.code || "")) msg("gMsg", authErr(e)); } busy($("gGoogle"), false); };
     $("gMail").onclick = () => mailScreen("in");
+    if ($("gCopy")) $("gCopy").onclick = () => copyTxt(davetli() ? invUrl() : appUrl(), "Adres kopyalandı");
   });
 }
 function mailScreen(mode) {
@@ -3505,9 +3522,15 @@ function rebuild() {
 S.confirmLoaded = async () => { if (!S.ready || !S.uid || (!DEMO && navigator.onLine === false)) return false; try { return (await B.colIds(P() + "/vault")).every(p => S.store.has(p)); } catch (e) { return false; } };
 S.sheetClosed = () => { if (S.pending) scheduleRebuild(); };
 
+/* Üyelik ya da e-posta doğrulaması sunucuya ulaşmadan açılan dinleyici reddedilir ve bir daha çalışmaz; aralıklı yeniden denenir */
+function keepListen(make, valid, before) {
+  let un = null, dead = false, n = 0, t = null;
+  const go = async () => { if (dead) return; if (n && before) await before().catch(() => {}); if (dead) return; un = make(e => { console.warn(e); if (dead || n >= 9 || !valid()) return; t = setTimeout(go, Math.min(15000, 500 * 2 ** n++)); }); };
+  go(); return () => { dead = true; clearTimeout(t); un && un(); };
+}
 function attachGroup(gid) {
   if (S.gsubs.has(gid)) return;
-  const subs = ["exp", "settle", "photo", "state", "vote", "log"].map(sub => B.listenCol(`groups/${gid}/${sub}`, ch => { ch.forEach(c => c.data ? S.store.set(c.path, c.data) : S.store.delete(c.path)); scheduleRebuild(); }, e => console.warn(e)));
+  const subs = ["exp", "settle", "photo", "state", "vote", "log"].map(sub => keepListen(err => B.listenCol(`groups/${gid}/${sub}`, ch => { ch.forEach(c => c.data ? S.store.set(c.path, c.data) : S.store.delete(c.path)); scheduleRebuild(); }, err), () => S.store.has("groups/" + gid)));
   S.gsubs.set(gid, subs);
 }
 function detachGroup(gid) {
@@ -3544,24 +3567,31 @@ function listenInvites() {
   if (invUnsub) { invUnsub(); invUnsub = null; }
   S.inv.clear();
   if (!S.me.email || !S.me.verified) return;
-  invUnsub = B.listenQuery("groups", "invited", S.me.email, ch => { ch.forEach(c => c.data ? S.inv.set(c.id, c.data) : S.inv.delete(c.id)); if (S.ready) A.render(); }, e => console.warn(e));
+  invUnsub = keepListen(err => B.listenQuery("groups", "invited", S.me.email, ch => { ch.forEach(c => c.data ? S.inv.set(c.id, c.data) : S.inv.delete(c.id)); if (S.ready) A.render(); }, err), () => true, () => B.refreshUser());
 }
+/* E-postadaki bağlantıya dokunup dönen kişi için kendiliğinden bakılır */
+async function checkVerified() { if (!S.ready || !S.me || S.me.verified) return false; const u = await B.refreshUser().catch(() => null); if (!u || !u.verified) return false; S.me.verified = true; listenInvites(); A.render(); A.toast("E-postan doğrulandı"); return true; }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVerified(); });
 
 /* ---------- davetler ---------- */
 const ownerName = d => { const l = (d.links || []).find(x => x.u === d.owner); return l ? l.n : "Biri"; };
+S.inviteList = () => [...S.inv.entries()].filter(([gid]) => !S.store.has("groups/" + gid)).map(([gid, d]) => ({ gid, by: ownerName(d), name: d.name }));
+S.join = gid => answerInvite(gid, true, null);
 S.inviteAlerts = () => [...S.inv.entries()].filter(([gid]) => !S.store.has("groups/" + gid)).map(([gid, d]) => ({ k: "soon", g: "Davetler", t: `${ownerName(d)} seni "${d.name}" grubuna davet etti`, go: () => { A.closeSheet(); A.ui.group = null; A.go("share"); } }));
 S.invitesHTML = () => {
   let h = "";
   if (S.me && S.me.email && !S.me.verified) h += `<div class="invite"><b>E-postanı doğrula</b><p>Sana gönderilen grup davetlerini görmek için e-posta adresini doğrulaman gerekiyor. Gelen kutuna bir bağlantı gönderdik.</p><div class="btns"><button class="btn alt" id="vSend">Yeniden gönder</button><button class="btn" id="vDone">Doğruladım</button></div></div>`;
   S.inv.forEach((d, gid) => { if (S.store.has("groups/" + gid)) return; const n = (d.people || []).length;
     h += `<div class="invite"><b>${esc(ownerName(d))} seni "${esc(d.name)}" grubuna davet etti</b><p>${n} kişi · ${esc(d.cur)}</p><div class="btns"><button class="btn alt" data-inv-no="${esc(gid)}">Reddet</button><button class="btn" data-inv-ok="${esc(gid)}">Katıl</button></div></div>`; });
+  if (S.me && S.me.verified && !h && ![...S.store.keys()].some(k => /^groups\/[^/]+$/.test(k))) h += `<div class="invite wait"><b>Davet mi bekliyorsun?</b><p>Şu an <span class="iem">${esc(S.me.email)}</span> ile girdin. Davet başka bir adrese gönderildiyse o hesapla girmelisin.</p><button class="btn alt" id="vRe" style="width:100%">Yeniden bak</button></div>`;
   return h;
 };
 S.bindInvites = box => {
   box.querySelectorAll("[data-inv-ok]").forEach(b => b.onclick = () => answerInvite(b.dataset.invOk, true, b));
   box.querySelectorAll("[data-inv-no]").forEach(b => b.onclick = () => A.confirmBox("Davet reddedilsin mi?", "Bu gruba katılmazsın. İstersen grup sahibi seni yeniden davet edebilir.", () => answerInvite(b.dataset.invNo, false, b), "Reddet"));
+  if ($("vRe")) $("vRe").onclick = () => { listenInvites(); setTimeout(() => { if (!S.inviteList().length) A.toast("Bu adrese gelmiş davet yok"); }, 1800); };
   if ($("vSend")) $("vSend").onclick = async () => { try { await B.sendVerify(); A.toast("Doğrulama e-postası gönderildi"); } catch (e) { A.toast("Gönderilemedi, biraz sonra tekrar dene"); } };
-  if ($("vDone")) $("vDone").onclick = async () => { const u = await B.refreshUser().catch(() => null); if (u && u.verified) { S.me.verified = true; listenInvites(); A.render(); A.toast("E-postan doğrulandı"); } else A.toast("Henüz doğrulanmamış görünüyor. E-postadaki bağlantıya dokun."); };
+  if ($("vDone")) $("vDone").onclick = async () => { if (!await checkVerified()) A.toast("Henüz doğrulanmamış görünüyor. E-postadaki bağlantıya dokun."); };
 };
 async function answerInvite(gid, yes, btn) {
   const d = S.inv.get(gid); if (!d) return;
@@ -3598,24 +3628,27 @@ S.leaveGroup = async g => {
 S.membersSheet = g => {
   const st = p => p === ME ? "me" : S.isLinked(g, p) ? "in" : (g._invites || []).some(i => i.n === p) ? "inv" : "none";
   let open = null;
-  const draw = () => A.sheet(A.head("Kişiler ve davetler") + `<p class="mut" style="margin:-6px 0 12px;font-size:14px">Davet ettiğin kişi Balance'ı açıp aynı e-postayla giriş yapınca daveti görür ve kendi harcamalarını ekleyebilir.</p>
+  // Bağlantı en başta ve tek satırda: mesaj kopyalanınca adres çubuğunda aramaya dönüşmesin
+  const sendInv = async em => { const t = `${invUrl()}\n\nBalance'ta "${g.name}" grubuna davetlisin.\n1. Yukarıdaki bağlantıya dokun.\n2. ${em} ile gir.\n3. Paylaşım'da Katıl'a bas.`;
+    if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    copyTxt(t, "Mesaj kopyalandı. WhatsApp'a yapıştırabilirsin."); };
+  const draw = () => A.sheet(A.head("Kişiler ve davetler") + `<p class="mut" style="margin:-6px 0 12px;font-size:14px">Balance e-posta göndermez; davet mesajını sen iletirsin. Kişi aynı e-postayla girince daveti görür.</p>
     <div class="card" style="padding:2px 16px">${g.people.map((p, i) => { const s = st(p), inv = (g._invites || []).find(x => x.n === p);
-      return `<div class="mrow"><span class="av">${A.ini(p)}</span><span class="mid"><b>${esc(p)}${(g._links || []).some(l => l.n === p && l.u === g.owner) ? ' <span class="tag ok">Yönetici</span>' : ""}</b><small>${s === "me" ? esc(S.me.email) : s === "in" ? "Uygulamada ✓" : s === "inv" ? "Davet gönderildi · " + esc(inv.e) : "Henüz davet edilmedi"}</small></span>${s === "none" ? `<button class="lnk" data-mi="${i}">Davet et</button>` : s === "inv" ? `<button class="lnk" data-mu="${i}" style="color:var(--warn)">Geri al</button>` : ""}</div>
+      return `<div class="mrow"><span class="av">${A.ini(p)}</span><span class="mid"><b>${esc(p)}${(g._links || []).some(l => l.n === p && l.u === g.owner) ? ' <span class="tag ok">Yönetici</span>' : ""}</b><small>${s === "me" ? esc(S.me.email) : s === "in" ? "Uygulamada ✓" : s === "inv" ? "Davet hazır · " + esc(inv.e) : "Henüz davet edilmedi"}</small></span>${s === "none" ? `<button class="lnk" data-mi="${i}">Davet et</button>` : ""}</div>${s === "inv" ? `<div class="minb"><button class="btn" data-ms="${i}">Mesajı gönder</button><button class="lnk" data-mu="${i}" style="color:var(--warn)">Geri al</button></div>` : ""}
         ${open === i ? `<div class="minv"><input class="inp" id="mEm" type="email" inputmode="email" autocapitalize="off" placeholder="${esc(p)} kişisinin e-postası"><button class="btn" id="mEmGo">Davet et</button></div>` : ""}`; }).join("")}</div>
     ${S.isOwner(g) ? '<button class="btn alt" id="mAdm" style="width:100%;margin-top:10px">Yöneticiyi değiştir</button>' : ""}
     ${A.gsCan(g) ? "" : '<p class="annote" style="margin-top:12px">Grup açık olmadığı için yeni kişi eklenemez.</p>'}<div${A.gsCan(g) ? "" : ' style="display:none"'}><div class="sec">Yeni kişi davet et</div>
     <div class="fld"><input class="inp" id="nName" placeholder="Ad"></div><div class="fld"><input class="inp" id="nEm" type="email" inputmode="email" autocapitalize="off" placeholder="E-posta"></div>
     <button class="btn alt" id="nGo" style="width:100%">Ekle ve davet et</button></div>
-    <button class="btn" id="mShare" style="width:100%;margin-top:14px">Davet mesajını paylaş</button>`, () => {
+    <button class="btn alt" id="mLink" style="width:100%;margin-top:14px">Yalnız bağlantıyı kopyala</button>`, () => {
     if ($("mAdm")) $("mAdm").onclick = () => A.gsAdminSheet(g);
     document.querySelectorAll("[data-mi]").forEach(b => b.onclick = () => { open = +b.dataset.mi; draw(); setTimeout(() => $("mEm") && $("mEm").focus(), 80); });
     document.querySelectorAll("[data-mu]").forEach(b => b.onclick = () => { const p = g.people[+b.dataset.mu]; g._invites = (g._invites || []).filter(x => x.n !== p); A.toast("Davet geri alındı"); persistNow(); draw(); });
     const addInv = (name, em) => { em = lowerMail(em); if (!validMail(em)) { A.toast("E-posta adresi geçerli değil"); return false; } if (em === S.me.email) { A.toast("Kendini davet edemezsin"); return false; } if ((g._invites || []).some(x => x.e === em)) { A.toast("Bu e-postaya zaten davet var"); return false; } g._invites = [...(g._invites || []), { e: em, n: name }]; return true; };
-    if ($("mEmGo")) $("mEmGo").onclick = () => { const p = g.people[open]; if (addInv(p, $("mEm").value)) { open = null; persistNow(); draw(); A.toast("Davet kaydedildi. Mesajı paylaşmayı unutma."); } };
-    $("nGo").onclick = () => { const n = $("nName").value.trim(); if (!n) return A.toast("Bir ad yaz"); if (n.toLocaleLowerCase("tr") === "sen" || g.people.some(p => p.toLocaleLowerCase("tr") === n.toLocaleLowerCase("tr"))) return A.toast("Bu ad zaten var"); if (g.people.length >= 10) return A.toast("En fazla 10 kişi"); if (!addInv(n, $("nEm").value)) return; g.people.push(n); persistNow(); draw(); A.toast("Kişi eklendi ve davet kaydedildi"); };
-    $("mShare").onclick = async () => { const t = `Seni Balance'ta "${g.name}" grubuna ekledim. Uygulamayı aç, davet ettiğim e-postayla giriş yap ve "Paylaşım" bölümünden daveti kabul et: ${appUrl()}`;
-      if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === "AbortError") return; } }
-      try { await navigator.clipboard.writeText(t); A.toast("Mesaj kopyalandı. WhatsApp'a yapıştırabilirsin."); } catch (e) { A.toast("Kopyalanamadı"); } };
+    if ($("mEmGo")) $("mEmGo").onclick = () => { const p = g.people[open], em = lowerMail($("mEm").value); if (addInv(p, em)) { open = null; persistNow(); draw(); sendInv(em); } };
+    $("nGo").onclick = () => { const n = $("nName").value.trim(); if (!n) return A.toast("Bir ad yaz"); if (n.toLocaleLowerCase("tr") === "sen" || g.people.some(p => p.toLocaleLowerCase("tr") === n.toLocaleLowerCase("tr"))) return A.toast("Bu ad zaten var"); if (g.people.length >= 10) return A.toast("En fazla 10 kişi"); const em = lowerMail($("nEm").value); if (!addInv(n, em)) return; g.people.push(n); persistNow(); draw(); sendInv(em); };
+    $("mLink").onclick = () => copyTxt(invUrl(), "Bağlantı kopyalandı");
+    document.querySelectorAll("[data-ms]").forEach(b => b.onclick = () => { const p = g.people[+b.dataset.ms], v = (g._invites || []).find(x => x.n === p); if (v) sendInv(v.e); });
   });
   draw();
 };
@@ -3648,6 +3681,7 @@ async function boot() {
   try { B = DEMO ? demoBackend() : await firebaseBackend(); }
   catch (e) { console.error(e); A.hideSplash(); errorScreen("Balance ilk açılışta internet bağlantısına ihtiyaç duyuyor. Bağlantını kontrol edip tekrar dene."); return; }
   S.demo = B.demo;
+  if (/[?&]davet\b/.test(location.search)) { try { localStorage.setItem("bl_davet", "1"); history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
   // Google yönlendirmesinden dönüş (ana ekran uygulaması)
   if (!DEMO && /id_token=|error=/.test(location.hash)) {
     const h = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, "", location.pathname + location.search);
